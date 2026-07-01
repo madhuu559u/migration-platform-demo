@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Migration Platform — Migration Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E7EEEC; --paper2:#EEF4F2; --grid:rgba(14,124,107,.055);
+    --card:#FFFFFF; --ink:#16282C; --ink2:#3C4F55; --mut:#65797F; --faint:#9BABB0;
+    --line:#DBE6E3; --line2:#C6D6D2;
+    --teal:#0E7C6B; --teal-d:#0A6155; --teal-br:#13B49B; --mint:#DAF0EB; --mint2:#EAF7F4;
+    --blue:#2C6F9C; --bluef:#E5F0F6; --amber:#B0750F; --amberf:#FBF1DD; --red:#BD4A3D; --redf:#FAE9E6; --violet:#6E5BB8;
+    --sh1:0 1px 2px rgba(20,45,45,.05); --sh2:0 6px 22px rgba(18,70,62,.07); --sh3:0 16px 44px rgba(18,70,62,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#c3d3cf;border-radius:6px}::-webkit-scrollbar-track{background:transparent}
+
+  #shell{display:grid;grid-template-columns:234px 1fr;height:100vh}
+  /* sidebar */
+  .side{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:11px;padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+  .logo{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--teal-br),var(--teal-d));display:grid;place-items:center;color:#fff;font-weight:700;font-family:'IBM Plex Mono';font-size:16px;box-shadow:0 4px 14px rgba(14,124,107,.3)}
+  .brand b{font-size:16px;letter-spacing:-.02em;display:block;line-height:1.1;color:var(--ink)}
+  .brand span{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+  .nav{padding:8px 10px;flex:1;overflow:auto}
+  .nav-sec{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;padding:13px 10px 5px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:8px 11px;border-radius:9px;color:var(--mut);text-decoration:none;font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid transparent;margin:1px 0}
+  .nav a .ic{width:16px;text-align:center;opacity:.7;font-size:14px}
+  .nav a:hover{background:var(--paper2);color:var(--ink)}
+  .nav a.on{background:var(--mint);color:var(--teal-d);border-color:rgba(14,124,107,.18);font-weight:600}
+  .nav a.on .ic{opacity:1}
+  .nav a .cnt{margin-left:auto;font-family:'IBM Plex Mono';font-size:10px;color:var(--mut);background:var(--paper2);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+  .side-foot{padding:12px 16px;border-top:1px solid var(--line);font-family:'IBM Plex Mono';font-size:10px;color:var(--faint)}
+  .side-foot .env{display:flex;align-items:center;gap:7px;color:var(--mut)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 7px rgba(14,124,107,.6)}
+
+  .main{display:flex;flex-direction:column;min-width:0;height:100vh}
+  .topbar{display:flex;align-items:center;gap:14px;padding:0 22px;height:58px;border-bottom:1px solid var(--line);background:#fff;flex:none;z-index:5}
+  .search{flex:1;max-width:460px;display:flex;align-items:center;gap:9px;background:var(--paper2);border:1px solid var(--line);border-radius:9px;padding:8px 13px;color:var(--mut)}
+  .search input{background:none;border:none;outline:none;color:var(--ink);width:100%;font-size:13px;font-family:inherit}
+  .run-pill{display:flex;align-items:center;gap:9px;background:var(--mint2);border:1px solid var(--line2);border-radius:9px;padding:6px 12px;cursor:pointer}
+  .run-pill .lab{font-family:'IBM Plex Mono';font-size:9px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em}
+  .run-pill b{font-family:'IBM Plex Mono';font-size:12px;color:var(--teal-d)}
+  .spacer{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:#fff;color:var(--ink);padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.12s;box-shadow:var(--sh1)}
+  .btn:hover{background:var(--paper2)}
+  .btn.pri{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;border:none;box-shadow:0 4px 14px rgba(14,124,107,.25)}
+  .btn.pri:hover{filter:brightness(1.06)}
+  .btn.gho{background:transparent;box-shadow:none}
+  .btn.sm{padding:6px 11px;font-size:12px}
+  .btn.tiny{padding:3px 9px;font-size:11px;border-radius:7px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--violet),#5a48a8);display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+
+  .content{flex:1;overflow:hidden;position:relative;background:
+     linear-gradient(var(--grid) 1px,transparent 1px),
+     linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+     background-size:26px 26px;padding:0}
+  .sheet{padding:9px 22px 12px;height:100%;display:flex;flex-direction:column;min-height:0}
+  .viewport{flex:1;min-height:0;overflow:auto;padding-right:2px}
+  .fill{flex:1;display:flex;flex-direction:column;gap:11px;min-height:0}
+  .panel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel .pbody{flex:1;min-height:0;overflow:auto}
+  /* chart */
+  .chartwrap{position:relative;flex:1;min-height:60px;margin:6px 0 2px}
+  .chartwrap svg{position:absolute;inset:0;width:100%;height:100%}
+  .ylabs{position:absolute;left:0;top:0;bottom:16px;display:flex;flex-direction:column;justify-content:space-between;font-family:'IBM Plex Mono';font-size:9px;color:var(--faint);pointer-events:none}
+  .ylabs span{background:rgba(255,255,255,.65);padding:0 3px;border-radius:3px}
+  .xlabs{position:absolute;left:30px;right:4px;bottom:-1px;display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:9px;color:var(--faint)}
+  .enddot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(14,124,107,.16);transform:translate(-50%,-50%);pointer-events:none}
+  .chartbadge{position:absolute;top:2px;left:36px;text-align:left;pointer-events:none}
+  .chartbadge .v{font-size:19px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+  .chartbadge .r{font-family:'IBM Plex Mono';font-size:10px;color:var(--teal-d);margin-top:2px}
+  .specline{display:flex;gap:16px;align-items:center;font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;padding:6px 0 8px;border-bottom:1px dashed var(--line2);margin-bottom:11px}
+  .specline b{color:var(--teal-d);font-weight:500}
+
+  .page-h{display:flex;align-items:flex-end;gap:16px;margin:0 0 11px}
+  .page-h h1{font-size:21px;font-weight:700;letter-spacing:-.02em;margin:0}
+  .page-h p{margin:3px 0 0;color:var(--mut);font-size:13.5px}
+  .page-h .right{margin-left:auto;display:flex;gap:9px;align-items:center}
+
+  .grid{display:grid;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:var(--sh2);position:relative}
+  .card.tight{padding:14px}
+  .card h3{margin:0 0 2px;font-size:15px;font-weight:600;color:var(--ink)}
+  .card .sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+  /* corner crop ticks for blueprint feel */
+  .crop::before,.crop::after{content:"";position:absolute;width:8px;height:8px;border-color:var(--line2);opacity:.8}
+  .crop::before{top:8px;left:8px;border-top:1.5px solid;border-left:1.5px solid}
+  .crop::after{bottom:8px;right:8px;border-bottom:1.5px solid;border-right:1.5px solid}
+  .stat .lab{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+  .stat .val{font-size:27px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .stat .meta{font-family:'IBM Plex Mono';font-size:11px;color:var(--mut)}
+  .stat.teal .val{color:var(--teal)} .stat.blue .val{color:var(--blue)} .stat.red .val{color:var(--red)} .stat.amber .val{color:var(--amber)}
+
+  .pill{display:inline-flex;align-items:center;gap:5px;font-family:'IBM Plex Mono';font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;border:1px solid;white-space:nowrap}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .p-done{color:var(--teal);border-color:rgba(14,124,107,.3);background:var(--mint2)}
+  .p-run{color:var(--blue);border-color:rgba(44,111,156,.3);background:var(--bluef)}
+  .p-pend{color:var(--faint);border-color:var(--line2);background:var(--paper2)}
+  .p-fail{color:var(--red);border-color:rgba(189,74,61,.3);background:var(--redf)}
+  .p-warn{color:var(--amber);border-color:rgba(176,117,15,.3);background:var(--amberf)}
+  .tag{display:inline-block;font-family:'IBM Plex Mono';font-size:10px;padding:1px 7px;border-radius:5px;background:var(--paper2);color:var(--mut);border:1px solid var(--line)}
+  .tag.afp{color:var(--teal-d);border-color:rgba(14,124,107,.3);background:var(--mint2)} .tag.pdf{color:var(--blue);border-color:rgba(44,111,156,.3);background:var(--bluef)}
+  .tag.line{color:var(--amber);border-color:rgba(176,117,15,.3);background:var(--amberf)} .tag.img{color:var(--violet);border-color:rgba(110,91,184,.3);background:#efecf9}
+  .tag.phi{color:var(--red);border-color:rgba(189,74,61,.3);background:var(--redf)}
+
+  .bar{height:7px;border-radius:5px;background:var(--paper2);overflow:hidden;position:relative;border:1px solid var(--line)}
+  .bar > i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;display:block}
+  .bar .pl{background:linear-gradient(90deg,var(--teal-br),var(--teal))} .bar .pf{background:var(--red)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:500;padding:9px 12px;border-bottom:1px solid var(--line)}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--mint2)}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  .num{font-family:'IBM Plex Mono';font-variant-numeric:tabular-nums}
+
+  .feed{max-height:208px;overflow:auto}
+  .feed .row{display:flex;align-items:center;gap:11px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .feed .row:last-child{border:none}
+  .feed .act{font-family:'IBM Plex Mono';font-size:9.5px;padding:1px 7px;border-radius:5px;letter-spacing:.04em}
+  .feed .ref{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--mut);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .feed .t{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--faint)}
+
+  .map-grid td{padding:8px 10px}
+  input,select,textarea{font-family:inherit}
+  .fi{background:#fff;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:7px 10px;font-size:12.5px;outline:none;width:100%}
+  .fi:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,124,107,.1)}
+  .fi.mono{font-family:'IBM Plex Mono';font-size:12px}
+  .conf{display:inline-flex;align-items:center;gap:5px;font-family:'IBM Plex Mono';font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px}
+  .conf.hi{color:var(--teal);background:var(--mint)} .conf.md{color:var(--amber);background:var(--amberf)} .conf.lo{color:var(--red);background:var(--redf)} .conf.none{color:var(--faint);background:var(--paper2)}
+  .chk{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line2);display:inline-grid;place-items:center;cursor:pointer;color:transparent;background:#fff}
+  .chk.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .ev-btn{cursor:pointer;color:var(--blue);font-family:'IBM Plex Mono';font-size:11px;text-decoration:underline dotted}
+
+  .drawer-bg{position:fixed;inset:0;background:rgba(22,40,44,.28);backdrop-filter:blur(2px);z-index:40;opacity:0;pointer-events:none;transition:.18s}
+  .drawer-bg.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:560px;max-width:94vw;background:#fff;border-left:1px solid var(--line2);z-index:41;transform:translateX(100%);transition:.2s cubic-bezier(.4,0,.2,1);overflow:auto;box-shadow:var(--sh3)}
+  .drawer.on{transform:none}
+  .drawer .dh{display:flex;align-items:flex-start;gap:12px;padding:20px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+  .drawer .db{padding:20px 22px}
+  .x{margin-left:auto;cursor:pointer;color:var(--mut);font-size:22px;line-height:1}.x:hover{color:var(--ink)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(22,40,44,.34);backdrop-filter:blur(3px);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.on{display:flex}
+  .modal{width:820px;max-width:96vw;max-height:90vh;overflow:auto;background:#fff;border:1px solid var(--line2);border-radius:16px;box-shadow:var(--sh3)}
+  .modal .mh{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .modal .mb{padding:22px 24px}
+  .modal .mf{padding:15px 24px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;background:var(--paper2)}
+  .steps{display:flex;gap:7px;margin-left:auto;align-items:center}
+  .steps .s{width:8px;height:8px;border-radius:50%;background:var(--line2)}.steps .s.on{background:var(--teal)}
+  .steplabels{display:flex;gap:0;margin-bottom:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .steplabels div{flex:1;text-align:center;font-size:11px;font-family:'IBM Plex Mono';padding:8px 4px;color:var(--faint);background:var(--paper2);border-right:1px solid var(--line)}
+  .steplabels div:last-child{border:none}.steplabels div.on{background:var(--mint);color:var(--teal-d);font-weight:600}
+
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:7px 14px;font-size:13px}
+  .kv .k{color:var(--faint);font-family:'IBM Plex Mono';font-size:11.5px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#fff;border:1px solid var(--line2);border-radius:11px;padding:12px 18px;z-index:60;opacity:0;transition:.2s;display:flex;align-items:center;gap:10px;font-size:13px;box-shadow:var(--sh3)}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .pop{position:absolute;z-index:70;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:11px 13px;font-size:12px;width:280px;box-shadow:var(--sh3);color:var(--mut)}
+  .seg{display:inline-flex;background:var(--paper2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+  .seg button{background:none;border:none;color:var(--mut);font-family:inherit;font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:7px;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--teal-d);box-shadow:var(--sh1)}
+  .ck{accent-color:var(--teal);width:16px;height:16px}
+  .render-pane{background:#fff;border:1px solid var(--line);border-radius:8px;color:#222;padding:16px;font-size:11px;font-family:'IBM Plex Mono';height:230px;overflow:hidden;position:relative}
+  .render-pane.tgt .diff{position:absolute;background:rgba(19,180,155,.22)}
+  .spark{display:block;width:100%}
+  .addrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .tree a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink2)}
+  .tree a:hover{background:var(--paper2)}.tree a.on{background:var(--mint);color:var(--teal-d);font-weight:600}
+  .stepflow{display:flex;flex-direction:column;gap:0}
+  .stepflow .sf{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .stepflow .sf:last-child{border:none}
+  .sfnum{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:'IBM Plex Mono';font-weight:600;font-size:13px;flex:none}
+</style>
+</head>
+<body>
+<div id="shell">
+  <aside class="side">
+    <div class="brand"><div class="logo">M</div><div><b>Migration Platform</b><span>Migration Console</span></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><div class="env"><span class="dot"></span> PROD · Mobius → CMOD</div><div style="margin-top:5px">REV 2026 · drawn to spec</div></div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="search"><span>⌕</span><input placeholder="Search documents, report types, app groups, runs…" id="gsearch"></div>
+      <div class="run-pill" data-go="mon"><div><div class="lab">Active run</div><b id="runlabel">—</b></div></div>
+      <div class="spacer"></div>
+      <button class="btn pri" data-act="new-migration">＋ New migration</button>
+      <div class="avatar">MU</div>
+    </div>
+    <div class="content"><div class="sheet" id="content"></div></div>
+  </div>
+</div>
+
+<div class="drawer-bg" id="drawerbg" data-act="close-drawer"></div>
+<div class="drawer" id="drawer"></div>
+<div class="modal-bg" id="modalbg"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+//============================ DATA ============================
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+const fmtC=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':''+Math.round(n);
+const uid=()=>Math.random().toString(16).slice(2,14);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const fmtTag=f=>`<span class="tag ${f.toLowerCase()==='afp'?'afp':f==='PDF'?'pdf':f==='LINE'?'line':'img'}">${f}</span>`;
+
+const RAW=[
+ ['RETAIL_BANKING','Retail Banking',[
+   ['Monthly Checking Statement','AFP',18_400_000,['ACCOUNT_NO','STMT_DATE','CUSTOMER_ID','BRANCH_CODE'],'7yr'],
+   ['Monthly Savings Statement','AFP',9_200_000,['ACCOUNT_NO','STMT_DATE','CUSTOMER_ID'],'7yr'],
+   ['Overdraft Notice','LINE',1_140_000,['ACCOUNT_NO','NOTICE_DATE','AMOUNT'],'5yr'] ]],
+ ['CARDS','Credit Cards',[
+   ['Credit Card Statement','AFP',22_600_000,['CARD_NO','CYCLE_DATE','CUSTOMER_ID','PRODUCT'],'7yr'],
+   ['Rewards Summary','PDF',3_300_000,['CARD_NO','PERIOD','POINTS'],'3yr'] ]],
+ ['WEALTH','Wealth Management',[
+   ['Trade Confirmation','LINE',6_700_000,['ACCOUNT_NO','TRADE_DATE','SECURITY','SIDE'],'7yr'],
+   ['Portfolio Statement','AFP',2_100_000,['ACCOUNT_NO','STMT_DATE','ADVISOR'],'7yr'],
+   ['Tax Document 1099','PDF',4_800_000,['ACCOUNT_NO','TAX_YEAR','FORM_TYPE'],'10yr'] ]],
+ ['INSURANCE','Insurance',[
+   ['Policy Statement','AFP',5_400_000,['POLICY_NO','STMT_DATE','INSURED_ID'],'10yr'],
+   ['Explanation of Benefits (EOB)','AFP',7_900_000,['MEMBER_ID','CLAIM_NO','SERVICE_DATE','PROVIDER'],'10yr',true],
+   ['Premium Notice','LINE',2_200_000,['POLICY_NO','DUE_DATE','AMOUNT'],'7yr'] ]],
+ ['LENDING','Lending',[
+   ['Mortgage Statement','AFP',3_600_000,['LOAN_NO','STMT_DATE','BORROWER_ID'],'10yr'],
+   ['Auto Loan Statement','LINE',1_400_000,['LOAN_NO','STMT_DATE','BORROWER_ID'],'7yr'],
+   ['Delinquency Notice','IMG',640_000,['LOAN_NO','NOTICE_DATE'],'7yr'] ]],
+ ['CORRESPONDENCE','Correspondence',[
+   ['Welcome Letter','PDF',940_000,['CUSTOMER_ID','SENT_DATE'],'3yr'],
+   ['Address Change Confirm','IMG',310_000,['CUSTOMER_ID','CHANGE_DATE'],'3yr'],
+   ['Legal Notice','IMG',520_000,['CASE_REF','NOTICE_DATE'],'permanent'] ]],
+];
+const SAMPLES={ACCOUNT_NO:'4815‑22‑',CARD_NO:'5412‑••••‑',POLICY_NO:'POL‑',MEMBER_ID:'MBR‑',LOAN_NO:'LN‑',CUSTOMER_ID:'CUS‑',CLAIM_NO:'CLM‑'};
+// Target schema (authorable in Target Designer)
+let targetSchema=[
+ {id:'RETAIL_BANKING_AG',ag:'RETAIL_BANKING',app:'CHKSTMT',folder:'Customer Statements',ret:'2555d',storage:'TSM-POOL-01',fields:[['ACCT_NO','String',1],['STMT_DT','Date',1],['CUST_ID','String',1],['BRANCH','String',1],['OTHER','String',0]]},
+ {id:'CARDS_AG',ag:'CARDS',app:'CCSTMT',folder:'Card Statements',ret:'2555d',storage:'TSM-POOL-01',fields:[['CARD_NUM','String',1],['CYCLE_DT','Date',1],['CUST_ID','String',1],['PROD_CD','String',1],['OTHER','String',0]]},
+ {id:'WEALTH_AG',ag:'WEALTH',app:'WEALTH',folder:'Wealth Documents',ret:'3650d',storage:'TSM-POOL-02',fields:[['ACCT_NO','String',1],['TXN_DT','Date',1],['SEC_ID','String',1],['ADVISOR_ID','String',1],['TAX_YR','String',1],['OTHER','String',0]]},
+ {id:'INSURANCE_AG',ag:'INSURANCE',app:'INSDOC',folder:'Policy & Claims',ret:'3650d',storage:'TSM-POOL-02',fields:[['POLICY_NUM','String',1],['STMT_DT','Date',1],['MEMBER_ID','String',1],['CLAIM_NUM','String',1],['SVC_DT','Date',1],['PROVIDER_ID','String',1],['OTHER','String',0]]},
+ {id:'LENDING_AG',ag:'LENDING',app:'LOANDOC',folder:'Loan Statements',ret:'3650d',storage:'TSM-POOL-01',fields:[['LOAN_NUM','String',1],['STMT_DT','Date',1],['BORROWER_ID','String',1],['OTHER','String',0]]},
+ {id:'CORRESPONDENCE_AG',ag:'CORRESPONDENCE',app:'CORR',folder:'Correspondence',ret:'1095d',storage:'TSM-POOL-03',fields:[['CUST_ID','String',1],['DOC_DT','Date',1],['CASE_REF','String',1],['OTHER','String',0]]},
+];
+const tgtFields=ag=>{const s=targetSchema.find(t=>t.ag===ag);return s?s.fields.map(f=>f[0]):['OTHER'];};
+
+let appGroups=[],reportTypes=[],TOTAL=0;
+RAW.forEach(([id,name,rts])=>{const ag={id,name,reports:[]};
+  rts.forEach(([rn,fmt,cnt,fields,ret,phi])=>{
+    const rt={id:'RT-'+uid().slice(0,6),name:rn,ag:id,agName:name,fmt,total:cnt,ret,phi:!!phi,
+      fields:fields.map(f=>({name:f,type:f.includes('DATE')?'date':(f.includes('AMOUNT')||f.includes('POINTS')?'decimal':'string'),
+        sample:(SAMPLES[f]||'')+(Math.floor(Math.random()*9e5)+1e5),sensitive:phi&&(f.includes('MEMBER')||f.includes('CLAIM'))})),
+      quality:Math.random()<.3?pick(['dupes','nulls','orphans']):null,imageOnly:fmt==='IMG'&&Math.random()<.7,
+      mapping:null,mappingStatus:'notStarted',prog:{extracted:0,transformed:0,loaded:0,validated:0,failed:0},status:'pending',wave:null};
+    ag.reports.push(rt);reportTypes.push(rt);TOTAL+=cnt;});
+  appGroups.push(ag);});
+
+const WAVES=[
+  {id:'W1',name:'Wave 1 · Retail Banking',ags:['RETAIL_BANKING'],status:'done'},
+  {id:'W2',name:'Wave 2 · Cards + Wealth',ags:['CARDS','WEALTH'],status:'active'},
+  {id:'W3',name:'Wave 3 · Insurance',ags:['INSURANCE'],status:'pending'},
+  {id:'W4',name:'Wave 4 · Lending + Correspondence',ags:['LENDING','CORRESPONDENCE'],status:'pending'} ];
+const run={id:'RUN‑2026‑0617',name:'Q2 Mobius Retirement',source:'Mobius ViewDirect‑PROD',target:'CMOD · ARCHIVE',waves:WAVES,started:'2026‑06‑16 22:10'};
+function set(rt,e,t,l,v,f){rt.prog={extracted:e,transformed:t,loaded:l,validated:v,failed:f};}
+function seedMapping(rt,unapproved){const tf=tgtFields(rt.ag);
+  rt.mapping=rt.fields.map((src,i)=>{const g=tf[Math.min(i,tf.length-2)];const c=0.82+Math.random()*0.17;
+    return {src:src.name,srcType:src.type,tgt:g,transform:src.type==='date'?'MMDDYYYY→ISO8601':'',confidence:+c.toFixed(2),evidence:`${Math.floor(c*100)}/100 sampled values match ${g}`,approved:!unapproved,sensitive:src.sensitive};});}
+reportTypes.forEach(rt=>{const w=WAVES.find(w=>w.ags.includes(rt.ag));rt.wave=w.id;
+  if(w.status==='done'){rt.mappingStatus='approved';seedMapping(rt);rt.status='done';const f=Math.floor(rt.total*0.0004);set(rt,rt.total,rt.total,rt.total,rt.total-f,f);}
+  else if(w.status==='active'){rt.mappingStatus='approved';seedMapping(rt);rt.status='in-progress';const p=0.35+Math.random()*0.4;const ld=Math.floor(rt.total*p);const f=Math.floor(ld*0.0009);set(rt,Math.floor(rt.total*(p+.06)),Math.floor(rt.total*(p+.02)),ld,Math.floor(ld*.96),f);}
+  else{rt.mappingStatus=Math.random()<.5?'proposed':'notStarted';if(rt.mappingStatus!=='notStarted')seedMapping(rt,true);rt.status='pending';}});
+
+const auditLog=[];
+function addAudit(actor,action,ref){auditLog.unshift({actor,action,ref,t:new Date().toLocaleTimeString('en-US',{hour12:false})});if(auditLog.length>200)auditLog.pop();}
+['Initialized run '+run.id,'Approved mapping RETAIL_BANKING','Wave 1 validated','Evidence pack generated W1'].forEach(m=>addAudit('m.uppili','SYSTEM',m));
+const sampleDocs=[];
+for(let i=0;i<60;i++){const rt=pick(reportTypes);const st=rt.status==='done'?'validated':(rt.status==='in-progress'?pick(['loaded','validated','transformed','failed','extracted']):'pending');
+  sampleDocs.push({sid:'MOB:'+rt.ag+':'+uid(),tid:st==='pending'?'—':'CMOD:'+rt.ag+'_AG:'+uid(),rt:rt.name,fmt:rt.fmt,status:st,chkS:uid().slice(0,8),chkT:(st==='pending'||st==='failed')?'—':uid().slice(0,8)});}
+const exceptions=[
+ {cause:'Missing AFP resource — pagedef P1STMT not found',count:412,fmt:'AFP',fix:'Re-extract resource group from Mobius DAF; bundle with object',rt:'Monthly Checking Statement'},
+ {cause:'Date parse failure — MM/DD/YY vs MM/DD/YYYY',count:188,fmt:'LINE',fix:'Apply transform MMDDYY→ISO8601 with century pivot 1950',rt:'Trade Confirmation'},
+ {cause:'Image-only PDF — no extractable index text',count:74,fmt:'IMG',fix:'Route to OCR queue (Tesseract); confirm index from source DB',rt:'Delinquency Notice'},
+ {cause:'Orphaned index row — no matching object in storage',count:23,fmt:'AFP',fix:'Quarantine + report to source owner for reconciliation',rt:'Credit Card Statement'} ];
+const aclMap=[['MOBIUS_RETAIL_RO','CMOD_RETAIL_VIEW','approved'],['MOBIUS_CARDS_RO','CMOD_CARDS_VIEW','approved'],['MOBIUS_INS_PHI','CMOD_INS_PHI_VIEW','review'],['MOBIUS_ADMIN','CMOD_ADMIN','approved'],['MOBIUS_WEALTH_RO','CMOD_WEALTH_VIEW','approved']];
+const holds=[['LIT-2024-0915','Insurance claims — Doe v. Acme','EOB, Policy Statement','active'],['LIT-2025-0042','Lending audit — CFPB','Mortgage Statement','active']];
+
+function agg(){let o={total:0,extracted:0,transformed:0,loaded:0,validated:0,failed:0};reportTypes.forEach(r=>{o.total+=r.total;o.extracted+=r.prog.extracted;o.transformed+=r.prog.transformed;o.loaded+=r.prog.loaded;o.validated+=r.prog.validated;o.failed+=r.prog.failed;});return o;}
+let history=[];(function(){let a=agg();for(let i=0;i<28;i++)history.push(Math.max(0,a.loaded*(i/27)*(.6+.4*i/27)));})();
+
+//============================ NAV / ROUTER ============================
+const NAV={
+ Plan:[['conn','Connectors','⇄'],['disc','Discovery','◍'],['target','Target Designer','▣'],['studio','Mapping Studio','✎']],
+ Execute:[['runs','Migrations','❏'],['mon','Run Monitor','▦'],['exc','Exceptions','⚠']],
+ Govern:[['valid','Validation','✓'],['lineage','Lineage','⤳'],['sec','Security & Retention','🛡'],['cut','Cutover','⇲'],['audit','Audit','▤']],
+ Learn:[['guide','User Guide','ⓘ']]
+};
+let state={view:'mon',studioRT:reportTypes[0].id,validWave:'W1',tgtSel:'RETAIL_BANKING_AG'};
+const $=s=>document.querySelector(s);
+function renderNav(){let h='';for(const sec in NAV){h+=`<div class="nav-sec">${sec}</div>`+NAV[sec].map(navA).join('');}$('#nav').innerHTML=h;}
+function navA([id,label,ic]){let cnt='';if(id==='disc')cnt=reportTypes.length;if(id==='studio'){cnt=reportTypes.filter(r=>r.mappingStatus!=='approved').length||'';}if(id==='exc')cnt=exceptions.reduce((s,e)=>s+e.count,0)?exceptions.length:'';
+  return `<a data-go="${id}" class="${state.view===id?'on':''}"><span class="ic">${ic}</span>${label}${cnt!==''?`<span class="cnt">${cnt}</span>`:''}</a>`;}
+function specLine(extra){const a=agg();return `<div class="specline"><span>SHEET · <b>${({mon:'RUN-MONITOR',disc:'DISCOVERY',target:'TARGET-DESIGN',studio:'MAPPING',runs:'MIGRATIONS',conn:'CONNECTORS',exc:'EXCEPTIONS',valid:'VALIDATION',lineage:'LINEAGE',sec:'GOVERNANCE',cut:'CUTOVER',audit:'AUDIT',guide:'USER-GUIDE'}[state.view]||'')}</b></span><span>SCALE 1:1</span><span>REV 2026</span><span>SRC <b>${run.source}</b></span><span>TGT <b>${run.target}</b></span>${extra||''}</div>`;}
+function render(){renderNav();$('#runlabel').textContent=run.id;
+  const fn={mon:vMon,disc:vDisc,target:vTarget,studio:vStudio,runs:vRuns,conn:vConn,exc:vExc,valid:vValid,lineage:vLineage,sec:vSec,cut:vCut,audit:vAudit,guide:vGuide}[state.view]||vMon;
+  const full=state.view==='mon';
+  $('#content').innerHTML=specLine()+(full?fn():`<div class="viewport">${fn()}</div>`);
+  const vp=document.querySelector('.viewport');if(vp)vp.scrollTop=0;}
+
+//============================ RUN MONITOR ============================
+const stat=(l,v,m,t)=>`<div class="card stat ${t||''} crop"><div class="lab">${l}</div><div class="val">${v}</div><div class="meta">${m}</div></div>`;
+const mini=(l,v,t)=>`<div style="background:var(--paper2);border:1px solid var(--line);border-radius:9px;padding:11px 12px"><div class="num" style="font-size:18px;font-weight:700;color:${t==='teal'?'var(--teal)':t==='blue'?'var(--blue)':'var(--ink)'}">${fmtN(v)}</div><div style="font-size:11px;color:var(--mut);margin-top:2px">${l}</div></div>`;
+function wavePill(s){return s==='done'?'<span class="pill p-done">validated</span>':s==='active'?'<span class="pill p-run">migrating</span>':'<span class="pill p-pend">pending</span>';}
+function statusPill(s){return s==='done'?'<span class="pill p-done">done</span>':s==='in-progress'?'<span class="pill p-run">migrating</span>':s==='failed'?'<span class="pill p-fail">failed</span>':'<span class="pill p-pend">pending</span>';}
+function mapStatusPill(rt){return rt.mappingStatus==='approved'?'<span class="pill p-done">mapped</span>':rt.mappingStatus==='proposed'?'<span class="pill p-warn">proposed</span>':'<span class="pill p-pend">unmapped</span>';}
+function vMon(){const a=agg();const pct=a.loaded/a.total*100;const rate=2200+Math.random()*900|0;
+  const wv=run.waves.map(w=>{const rts=reportTypes.filter(r=>r.wave===w.id);const t=rts.reduce((s,r)=>s+r.total,0);const l=rts.reduce((s,r)=>s+r.prog.loaded,0);const f=rts.reduce((s,r)=>s+r.prog.failed,0);return {w,t,l,f,p:t?l/t*100:0};});
+  return `<div class="fill">
+   <div class="page-h" style="margin:0"><div><h1>Run Monitor</h1><p>${run.name} · started ${run.started}</p></div><div class="right"><span class="pill p-run">running</span><button class="btn sm" data-act="pause">⏸ Pause</button><button class="btn sm" data-go="valid">Evidence</button></div></div>
+   <div class="grid" style="grid-template-columns:repeat(4,1fr);flex:none">${stat('Total documents',fmtN(a.total),reportTypes.length+' report types')}${stat('Migrated (loaded)',fmtN(a.loaded),pct.toFixed(1)+'% of estate','teal')}${stat('Validated',fmtN(a.validated),(a.validated/a.total*100).toFixed(1)+'% verified','blue')}${stat('Failed',fmtN(a.failed),a.failed?'in exception queue':'none','red')}</div>
+   <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.55fr 1fr;grid-template-rows:1.34fr 1fr;gap:11px">
+     <div class="card panel"><div style="display:flex;align-items:baseline;gap:10px;flex:none"><h3 style="margin:0">Throughput</h3><span class="sub" style="margin:0">cumulative loaded · ~<span id="tps" class="mono">${rate}</span>/s</span></div>${chart(a.loaded,rate)}<div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px;flex:none;margin-top:8px">${mini('Extracted',a.extracted)}${mini('Transformed',a.transformed)}${mini('Loaded',a.loaded,'teal')}${mini('Validated',a.validated,'blue')}</div></div>
+     <div class="card panel"><h3 style="flex:none;margin-bottom:6px">Status breakdown</h3><div style="display:flex;align-items:center;gap:14px;flex:1;min-height:0">${donut(pct)}<div style="flex:1">${legend('var(--teal)','Loaded',a.loaded)}${legend('var(--blue)','Validated',a.validated)}${legend('var(--amber)','In flight',a.extracted-a.loaded)}${legend('var(--red)','Failed',a.failed)}${legend('var(--line2)','Pending',a.total-a.extracted)}</div></div></div>
+     <div class="card panel"><h3 style="flex:none;margin-bottom:6px">Wave progress</h3><div class="pbody"><table><tbody>${wv.map(x=>`<tr data-act="open-wave" data-id="${x.w.id}"><td><div style="font-weight:600;font-size:12.5px">${x.w.name.split('·')[1]}</div><div style="margin-top:3px">${wavePill(x.w.status)}</div></td><td style="width:46%"><div class="bar"><i class="pl" style="width:${x.p}%"></i></div><div class="mono" style="font-size:10.5px;color:var(--mut);margin-top:5px">${fmtC(x.l)} / ${fmtC(x.t)}${x.f?` · <span style="color:var(--red)">${fmtC(x.f)} failed</span>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>
+     <div class="card panel"><h3 style="flex:none;margin-bottom:6px">Live activity</h3><div class="feed pbody" id="feed" style="max-height:none">${feedRows()}</div></div>
+   </div></div>`;}
+function legend(c,l,v){return `<div style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:12.5px"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span><span style="flex:1;color:var(--mut)">${l}</span><b class="num">${fmtN(Math.max(0,v))}</b></div>`;}
+function feedRows(){return auditLog.slice(0,9).map(e=>{const col=e.action==='LOAD'?'var(--teal)':e.action==='FAIL'?'var(--red)':e.action==='VIEW'?'var(--blue)':'var(--mut)';return `<div class="row"><span class="act" style="color:${col};background:var(--paper2)">${e.action}</span><span class="ref">${e.ref}</span><span class="t">${e.t}</span></div>`;}).join('');}
+function smooth(p){if(p.length<2)return p.length?`M ${p[0][0]} ${p[0][1]}`:'';let d=`M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;const c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6,c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;d+=` C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;}return d;}
+function chart(loaded,rate){const W=1000,H=300,pL=30,pR=6,pT=16,pB=16;const data=history.length?history:[0];const max=Math.max(...data,1);const n=data.length;
+  const X=i=>pL+(n<=1?0:i/(n-1))*(W-pL-pR);const Y=v=>pT+(1-v/max)*(H-pT-pB);
+  const deltas=data.map((v,i)=>i?Math.max(0,v-data[i-1]):0);const dmax=Math.max(...deltas,1);
+  const bars=deltas.map((dv,i)=>{const h=(dv/dmax)*(H-pT-pB)*0.5;return `<rect x="${(X(i)-3).toFixed(1)}" y="${(H-pB-h).toFixed(1)}" width="6" height="${h.toFixed(1)}" rx="2" fill="#13B49B" opacity=".14"/>`;}).join('');
+  const pts=data.map((v,i)=>[X(i),Y(v)]);const dd=smooth(pts);const area=dd+` L ${X(n-1).toFixed(1)} ${H-pB} L ${X(0).toFixed(1)} ${H-pB} Z`;
+  const grid=[0,.25,.5,.75,1].map(p=>{const y=(pT+(1-p)*(H-pT-pB)).toFixed(1);return `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="#0E7C6B" stroke-opacity=".09" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/>`;}).join('');
+  const exPct=(X(n-1)/W*100).toFixed(2),eyPct=(Y(data[n-1])/H*100).toFixed(2);
+  return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13B49B" stop-opacity=".34"/><stop offset=".7" stop-color="#13B49B" stop-opacity=".06"/><stop offset="1" stop-color="#13B49B" stop-opacity="0"/></linearGradient></defs>${grid}${bars}<path d="${area}" fill="url(#ca)"/><path d="${dd}" fill="none" stroke="#0E7C6B" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
+   <div class="ylabs">${[1,.75,.5,.25,0].map(p=>`<span>${fmtC(max*p)}</span>`).join('')}</div>
+   <div class="xlabs"><span>−45m</span><span>−30m</span><span>−15m</span><span>now</span></div>
+   <div class="enddot" style="left:${exPct}%;top:${eyPct}%"></div>
+   <div class="chartbadge"><div class="v">${fmtC(loaded)}</div><div class="r">▲ ${fmtN(rate)}/s loaded</div></div></div>`;}
+function donut(p){const S=104,cx=S/2,r=38,c=2*Math.PI*r,off=c*(1-p/100);return `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" style="transform:rotate(-90deg);flex:none"><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#E4EFEC" stroke-width="12"/><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#0E7C6B" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/><text x="${cx}" y="${cx-2}" text-anchor="middle" transform="rotate(90 ${cx} ${cx})" fill="#16282C" font-size="19" font-weight="700" font-family="IBM Plex Sans">${p.toFixed(0)}%</text><text x="${cx}" y="${cx+13}" text-anchor="middle" transform="rotate(90 ${cx} ${cx})" fill="#65797F" font-size="9" font-family="IBM Plex Mono">loaded</text></svg>`;}
+
+//============================ CONNECTORS ============================
+function vConn(){
+  return `<div class="page-h"><div><h1>Connectors</h1><p>Source &amp; target systems · extraction modes · capabilities</p></div><div class="right"><button class="btn sm" data-act="toast" data-m="Connection test passed">⚡ Test all</button></div></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+   <div class="card crop"><div style="display:flex;align-items:center;gap:10px"><div class="logo" style="width:30px;height:30px;font-size:13px;background:linear-gradient(135deg,#7C8AA0,#4A5A72)">S</div><div><b>Mobius ViewDirect‑PROD</b><div class="mono" style="font-size:11px;color:var(--mut)">SOURCE · host mob-prod-01 · v12.2</div></div><span class="pill p-done" style="margin-left:auto">connected</span></div>
+     <div style="margin:14px 0 10px;font-size:12px;color:var(--mut)">Extraction mode</div>
+     <div class="seg"><button class="on">Offline (DB+FS)</button><button>REST API</button><button>Agentic</button></div>
+     <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">${['renditions','resources','acls','retention','holds','delta'].map(c=>`<span class="tag">${c}</span>`).join('')}</div>
+     <div class="kv" style="margin-top:14px"><span class="k">Documents</span><span class="num">${fmtN(TOTAL)}</span><span class="k">Report types</span><span>${reportTypes.length}</span><span class="k">Index store</span><span class="mono" style="font-size:12px">DB2 · mob_index</span></div></div>
+   <div class="card crop"><div style="display:flex;align-items:center;gap:10px"><div class="logo" style="width:30px;height:30px;font-size:13px">T</div><div><b>IBM CMOD · ARCHIVE</b><div class="mono" style="font-size:11px;color:var(--mut)">TARGET · host cmod-lin-01 · V10.5</div></div><span class="pill p-done" style="margin-left:auto">reachable</span></div>
+     <div style="margin:14px 0 10px;font-size:12px;color:var(--mut)">Load path</div>
+     <div class="seg"><button class="on">arsxml + arsload</button><button>ODWEK</button><button>REST</button></div>
+     <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">${['app-groups','generic-index','retention','storage-sets','acls'].map(c=>`<span class="tag">${c}</span>`).join('')}</div>
+     <div class="kv" style="margin-top:14px"><span class="k">App groups</span><span>${targetSchema.length}</span><span class="k">Instance</span><span class="mono" style="font-size:12px">ARCHIVE · port 1445</span><span class="k">Database</span><span class="mono" style="font-size:12px">DB2 · ARSDB</span></div></div></div>
+  <div class="card" style="margin-top:12px"><h3>Connector catalog</h3><div class="sub">extend Migration Platform — sources to migrate <i>from</i>, targets to migrate <i>to</i></div>
+    <div class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em;margin:6px 0 8px">SOURCES</div>
+    <div class="grid" style="grid-template-columns:repeat(6,1fr);gap:10px">${[
+      ['Mobius / ViewDirect','connected'],['IBM CMOD','available'],['IBM FileNet P8','available'],['OpenText Documentum','available'],['OpenText Content Server','available'],['IBM ImagePlus','available'],
+      ['IBM i · AS/400 spool','available'],['Xerox / DJDE','available'],['Microsoft SharePoint','preview'],['File system / NAS','available'],['ASG / Rocket','available'],['Optio / Streamweaver','preview']
+    ].map(c=>connTile(c)).join('')}</div>
+    <div class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em;margin:16px 0 8px">TARGETS</div>
+    <div class="grid" style="grid-template-columns:repeat(6,1fr);gap:10px">${[
+      ['IBM CMOD','connected'],['IBM FileNet P8','available'],['OpenText Output Archive','available'],['S3 / Lakehouse','available'],['Azure Blob','available'],['Google Cloud Storage','available'],
+      ['Box','preview'],['Alfresco','available'],['MinIO','available'],['Iron Mountain','preview'],['Snowflake','preview'],['Elastic / Solr','available']
+    ].map(c=>connTile(c)).join('')}</div></div>`;}
+function connTile(c){const st=c[1];const pill=st==='connected'?'<span class="pill p-done" style="font-size:8.5px">connected</span>':st==='preview'?'<span class="pill p-warn" style="font-size:8.5px">preview</span>':'<span class="pill p-pend" style="font-size:8.5px">available</span>';
+  return `<div class="card tight" style="box-shadow:none;padding:11px 12px"><div style="font-size:12.5px;font-weight:600;line-height:1.3;min-height:32px">${c[0]}</div><div style="margin-top:6px;display:flex;align-items:center;gap:6px">${pill}${st!=='connected'?`<button class="btn tiny gho" style="margin-left:auto" data-act="toast" data-m="${c[0]} — ${st==='preview'?'preview access':'connect flow'}">+</button>`:''}</div></div>`;}
+
+//============================ DISCOVERY ============================
+function vDisc(){const totSize=(TOTAL*0.00018).toFixed(1);
+  return `<div class="page-h"><div><h1>Discovery &amp; Assessment</h1><p>Mobius ViewDirect‑PROD · inventoried estate</p></div><div class="right"><button class="btn sm" data-act="toast" data-m="Assessment report exported">⤓ Assessment</button><button class="btn sm gho" data-act="toast" data-m="Re-scan complete">↻ Re‑scan</button></div></div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">${stat('App groups',appGroups.length,'business areas')}${stat('Report types',reportTypes.length,'Mobius views','teal')}${stat('Total documents',fmtN(TOTAL),'to migrate')}${stat('Est. CMOD storage',totSize+' TB','after compression','blue')}</div>
+  <div class="card" style="margin-top:14px;padding:0">
+   <div style="padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center"><h3 style="margin:0">Estate inventory</h3><div class="sub" style="margin:0 0 0 12px">click a report type to inspect</div></div>
+   ${appGroups.map(discAG).join('')}</div>`;}
+function discAG(ag){const cnt=ag.reports.reduce((s,r)=>s+r.total,0);
+  return `<div style="border-bottom:1px solid var(--line)"><div style="padding:12px 18px;display:flex;align-items:center;gap:12px;background:var(--mint2)"><span class="mono" style="color:var(--teal-d);font-size:12px">${ag.id}</span><span style="color:var(--mut);font-size:12.5px">${ag.name}</span><span class="num" style="margin-left:auto;color:var(--mut);font-size:12px">${fmtN(cnt)} docs · ${ag.reports.length} types</span></div>
+   <table><tbody>${ag.reports.map(rt=>`<tr data-act="open-rt" data-id="${rt.id}"><td style="width:34%"><div style="font-weight:600;font-size:13px">${rt.name} ${rt.phi?'<span class="tag phi">PHI</span>':''}</div><div style="margin-top:4px;display:flex;gap:6px;align-items:center">${fmtTag(rt.fmt)}${rt.imageOnly?'<span class="tag" style="color:var(--violet)">image‑only</span>':''}${rt.quality?`<span class="tag" style="color:var(--red)">⚠ ${rt.quality}</span>`:''}</div></td><td class="num r" style="font-weight:600">${fmtN(rt.total)}</td><td class="r">${rt.fields.length} fields</td><td class="r"><span class="tag">${rt.ret}</span></td><td class="r">${mapStatusPill(rt)}</td><td class="r">${statusPill(rt.status)}</td></tr>`).join('')}</tbody></table></div>`;}
+
+//============================ TARGET DESIGNER ============================
+function vTarget(){
+  const sel=targetSchema.find(t=>t.id===state.tgtSel)||targetSchema[0];
+  return `<div class="page-h"><div><h1>Target Designer</h1><p>Author CMOD structures — app groups, applications, folders, fields, retention</p></div><div class="right"><button class="btn sm pri" data-act="new-ag">＋ New app group</button></div></div>
+  <div class="grid" style="grid-template-columns:260px 1fr">
+   <div class="card" style="padding:10px"><div class="mono" style="font-size:10px;color:var(--faint);padding:6px 8px;letter-spacing:.1em">CMOD · ARCHIVE</div><div class="tree">${targetSchema.map(t=>`<a class="${t.id===sel.id?'on':''}" data-act="sel-ag" data-id="${t.id}"><span style="font-size:13px">▣</span>${t.ag}<span class="num" style="margin-left:auto;font-size:10.5px;color:var(--faint)">${t.fields.length}f</span></a>`).join('')}</div></div>
+   <div class="card crop"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">${sel.isNew?`<input class="fi mono" data-edit="ag" value="${sel.ag}" style="max-width:240px;font-weight:600;font-size:15px">`:`<h3 style="margin:0">${sel.ag}</h3>`}<span class="tag">app group${sel.isNew?' · new':''}</span><button class="btn tiny gho" data-act="del-ag" data-id="${sel.id}" style="margin-left:auto;color:var(--red)">Delete</button></div>
+     <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0 18px">
+       <label><div class="mono" style="font-size:10px;color:var(--faint);margin-bottom:4px">APPLICATION</div><input class="fi mono" data-edit="app" value="${sel.app}"></label>
+       <label><div class="mono" style="font-size:10px;color:var(--faint);margin-bottom:4px">FOLDER</div><input class="fi" data-edit="folder" value="${sel.folder}"></label>
+       <label><div class="mono" style="font-size:10px;color:var(--faint);margin-bottom:4px">RETENTION</div><input class="fi mono" data-edit="ret" value="${sel.ret}"></label>
+       <label><div class="mono" style="font-size:10px;color:var(--faint);margin-bottom:4px">STORAGE SET</div><input class="fi mono" data-edit="storage" value="${sel.storage}"></label>
+       <label><div class="mono" style="font-size:10px;color:var(--faint);margin-bottom:4px">INDEXER</div><select class="fi"><option>Generic</option><option>ACIF (AFP)</option><option>PDF</option><option>OS/390</option></select></label>
+       <label><div class="mono" style="font-size:10px;color:var(--faint);margin-bottom:4px">COMPRESSION</div><select class="fi"><option>OD77 (AFP)</option><option>None</option><option>ZLIB</option></select></label>
+     </div>
+     <div style="display:flex;align-items:center;margin-bottom:6px"><h3 style="font-size:14px;margin:0">Fields</h3><span class="sub" style="margin:0 0 0 10px">defines the CMOD index + folder search screen</span></div>
+     <table><thead><tr><th>Field name</th><th>Type</th><th>Indexed</th><th class="r"></th></tr></thead><tbody>
+       ${sel.fields.map((f,i)=>`<tr style="cursor:default"><td><input class="fi mono" data-fld="${i}" data-k="0" value="${f[0]}" style="max-width:200px"></td><td><select class="fi" data-fld="${i}" data-k="1" style="max-width:130px">${['String','Date','Integer','Decimal','Time'].map(o=>`<option ${f[1]===o?'selected':''}>${o}</option>`).join('')}</select></td><td><span class="chk ${f[2]?'on':''}" data-act="tgl-idx" data-i="${i}">✓</span></td><td class="r"><button class="btn tiny gho" data-act="del-fld" data-i="${i}" style="color:var(--red)">✕</button></td></tr>`).join('')}
+     </tbody></table>
+     <div class="addrow"><button class="btn sm" data-act="add-fld">＋ Add field</button><button class="btn sm gho" data-act="gen-arsxml">⌗ Preview arsxml</button><div style="flex:1"></div><button class="btn sm pri" data-act="save-ag">Save structure</button></div>
+   </div></div>
+  <div class="card" style="margin-top:14px"><h3>What this generates</h3><div class="sub">on migration, Migration Platform emits and applies:</div>
+   <div class="mono" style="font-size:11.5px;background:var(--paper2);border:1px solid var(--line);border-radius:9px;padding:14px;color:var(--ink2);line-height:1.7;white-space:pre-wrap">arsxml add -i ${sel.ag}.xml      <span style="color:var(--faint)"># create app group + ${sel.fields.length} fields + folder</span>
+  ↳ ApplicationGroup ${sel.ag} (retention ${sel.ret}, storage ${sel.storage})
+  ↳ Application ${sel.app} (indexer Generic)
+  ↳ Folder "${sel.folder}" (${sel.fields.filter(f=>f[2]).length} searchable fields)
+arsload -g ${sel.ag} -a ${sel.app} -I &lt;generic.ind&gt; &lt;docs&gt;   <span style="color:var(--faint)"># load with reused source indexes</span></div></div>`;}
+
+//============================ MAPPING STUDIO ============================
+function vStudio(){const rt=reportTypes.find(r=>r.id===state.studioRT);
+  if(!rt.mapping)rt.mapping=rt.fields.map(f=>({src:f.name,srcType:f.type,tgt:'',transform:'',confidence:0,evidence:'',approved:false,sensitive:f.sensitive}));
+  const tf=tgtFields(rt.ag);const allMapped=rt.mapping.every(m=>m.tgt);const allApproved=rt.mapping.every(m=>m.approved&&m.tgt);
+  const opts=reportTypes.map(r=>`<option value="${r.id}" ${r.id===rt.id?'selected':''}>${r.agName} › ${r.name}</option>`).join('');
+  return `<div class="page-h"><div><h1>Mapping Studio</h1><p>Design source → CMOD mapping. AI drafts; you approve.</p></div><div class="right"><select id="rtsel" class="fi" style="width:auto;font-size:13px;padding:9px 12px">${opts}</select></div></div>
+  <div class="grid" style="grid-template-columns:1fr 300px">
+   <div class="card" style="padding:0"><div style="padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px"><h3 style="margin:0">${rt.name}</h3>${fmtTag(rt.fmt)}${rt.phi?'<span class="tag phi">PHI</span>':''}<div style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" data-act="ai-propose">✦ Propose with AI</button><button class="btn sm pri" data-act="approve-map" ${allApproved?'':'disabled'}>✓ Approve mapping</button></div></div>
+     <table class="map-grid"><thead><tr><th>Source field</th><th></th><th>CMOD target</th><th>Transform</th><th>Conf.</th><th>Evidence</th><th class="r">Approve</th></tr></thead><tbody>${rt.mapping.map((m,i)=>`<tr style="cursor:default"><td><div style="font-weight:600">${m.src} ${m.sensitive?'<span class="tag phi">PHI</span>':''}</div><div class="mono" style="font-size:10.5px;color:var(--faint)">${m.srcType} · e.g. ${rt.fields[i]?rt.fields[i].sample:''}</div></td><td style="color:var(--faint);width:18px">→</td><td style="width:150px"><select class="fi mono" data-map="${i}" data-k="tgt">${['',...tf].map(f=>`<option ${m.tgt===f?'selected':''} value="${f}">${f||'— unmapped —'}</option>`).join('')}</select></td><td style="width:160px"><input class="fi mono" data-map="${i}" data-k="transform" value="${m.transform||''}" placeholder="${m.srcType==='date'?'date fmt':'none'}"></td><td style="width:70px">${confChip(m.confidence)}</td><td style="width:62px">${m.evidence?`<span class="ev-btn" data-act="evidence" data-i="${i}">view</span>`:'<span style="color:var(--faint)">—</span>'}</td><td class="r"><span class="chk ${m.approved?'on':''}" data-act="toggle-approve" data-i="${i}">✓</span></td></tr>`).join('')}</tbody></table>
+     <div style="padding:12px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;font-size:12px;color:var(--mut)"><span>${rt.mapping.filter(m=>m.tgt).length}/${rt.mapping.length} mapped</span><span>·</span><span>${rt.mapping.filter(m=>m.approved).length}/${rt.mapping.length} approved</span>${!allMapped?'<span style="color:var(--amber)">· complete all mappings to approve</span>':allApproved?'<span style="color:var(--teal)">· ready ✓</span>':''}</div></div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+     <div class="card tight"><h3 style="font-size:13px">Target — CMOD application</h3><div class="kv" style="margin-top:8px"><span class="k">App group</span><span class="mono" style="font-size:12px;color:var(--teal-d)">${rt.ag}_AG</span><span class="k">Application</span><span class="mono" style="font-size:12px">${(targetSchema.find(t=>t.ag===rt.ag)||{}).app||''}</span><span class="k">Indexer</span><span class="mono" style="font-size:12px">${rt.fmt==='PDF'?'PDF':'Generic'}</span><span class="k">Retention</span><span class="mono" style="font-size:12px">${rt.ret}</span></div><button class="btn tiny gho" data-act="goto-target" data-ag="${rt.ag}" style="margin-top:10px">▣ Edit in Target Designer</button></div>
+     <div class="card tight"><h3 style="font-size:13px">Format handling</h3><div style="font-size:12px;color:var(--mut);margin-top:8px;line-height:1.6">${rt.fmt==='AFP'?'AFP → carry <b style="color:var(--ink)">resources</b> (formdef/pagedef/overlay/fonts); render PDF.':rt.fmt==='LINE'?'Line data → carry <b style="color:var(--ink)">pagedef</b>; render PDF.':rt.fmt==='PDF'?'PDF → native. '+(rt.imageOnly?'Image‑only → <b style="color:var(--red)">OCR</b>.':'text extractable.'):rt.imageOnly?'Image‑only → <b style="color:var(--red)">OCR</b>; indexes from source.':'Image → convert to PDF.'}</div></div>
+     <div class="card tight" style="background:var(--mint2);border-color:rgba(14,124,107,.2)"><h3 style="font-size:13px;color:var(--teal-d)">✦ AI assist</h3><div style="font-size:12px;color:var(--mut);margin-top:6px">Propose drafts target mappings with confidence + evidence. Review, then approve. Nothing runs until you sign off.</div></div></div></div>`;}
+function confChip(c){if(!c)return '<span class="conf none">—</span>';const cl=c>=.9?'hi':c>=.75?'md':'lo';return `<span class="conf ${cl}">${(c*100).toFixed(0)}%</span>`;}
+
+//============================ MIGRATIONS ============================
+function vRuns(){const a=agg();
+  return `<div class="page-h"><div><h1>Migrations</h1><p>Create &amp; orchestrate end‑to‑end migrations</p></div><div class="right"><button class="btn pri" data-act="new-migration">＋ New migration</button></div></div>
+  <div class="card" style="padding:0">
+   <div style="padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px"><span class="pill p-run">running</span><b class="mono" style="color:var(--teal-d)">${run.id}</b><span style="color:var(--mut)">${run.name}</span><span style="margin-left:auto;color:var(--mut);font-size:12px" class="mono">${run.source} → ${run.target}</span></div>
+   <div style="padding:16px 18px"><div class="bar" style="height:9px"><i class="pl" style="width:${a.loaded/a.total*100}%"></i></div><div style="display:flex;gap:24px;margin-top:12px;font-size:12.5px;color:var(--mut)"><span><b class="num" style="color:var(--ink)">${fmtN(a.loaded)}</b> / ${fmtN(a.total)} loaded</span><span><b class="num" style="color:var(--teal)">${fmtN(a.validated)}</b> validated</span><span><b class="num" style="color:var(--red)">${fmtN(a.failed)}</b> failed</span><span>${run.waves.filter(w=>w.status==='done').length}/${run.waves.length} waves complete</span></div></div>
+   <table><thead><tr><th>Wave</th><th>App groups</th><th>Types</th><th class="r">Documents</th><th class="r">Progress</th><th class="r">Status</th></tr></thead><tbody>${run.waves.map(w=>{const rts=reportTypes.filter(r=>r.wave===w.id);const t=rts.reduce((s,r)=>s+r.total,0);const l=rts.reduce((s,r)=>s+r.prog.loaded,0);return `<tr data-act="open-wave" data-id="${w.id}"><td><b>${w.name.split('·')[0]}</b></td><td class="mono" style="font-size:11px;color:var(--mut)">${w.ags.join(', ')}</td><td>${rts.length}</td><td class="num r">${fmtN(t)}</td><td class="r"><div style="display:inline-block;width:110px"><div class="bar"><i class="pl" style="width:${t?l/t*100:0}%"></i></div></div></td><td class="r">${wavePill(w.status)}</td></tr>`;}).join('')}</tbody></table></div>`;}
+
+//============================ EXCEPTIONS ============================
+function vExc(){const total=exceptions.reduce((s,e)=>s+e.count,0);
+  return `<div class="page-h"><div><h1>Exceptions</h1><p>AI‑clustered failures by root cause · fix classes, not files</p></div><div class="right"><span class="pill p-fail">${fmtN(total)} documents</span></div></div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">${stat('Open clusters',exceptions.length,'root causes')}${stat('Affected docs',fmtN(total),'quarantined','red')}${stat('Auto‑fixable',fmtN(exceptions[0].count+exceptions[1].count),'with 1 rule each','teal')}${stat('Needs review',fmtN(exceptions[3].count),'manual','amber')}</div>
+  <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">${exceptions.map((e,i)=>`<div class="card crop"><div style="display:flex;align-items:center;gap:12px"><span class="pill p-fail">${fmtN(e.count)}</span><b style="font-size:14px">${e.cause}</b>${fmtTag(e.fmt)}<span style="margin-left:auto;font-size:11.5px;color:var(--mut)" class="mono">${e.rt}</span></div>
+    <div style="margin-top:12px;display:flex;gap:14px;align-items:center;background:var(--mint2);border:1px solid var(--line);border-radius:9px;padding:11px 14px"><span class="mono" style="font-size:10px;color:var(--teal-d);letter-spacing:.1em">✦ SUGGESTED FIX</span><span style="font-size:12.5px;color:var(--ink2);flex:1">${e.fix}</span><button class="btn sm" data-act="toast" data-m="Re-queued ${e.count} docs with fix">↻ Apply &amp; re‑queue</button></div></div>`).join('')}</div>`;}
+
+//============================ VALIDATION ============================
+function vValid(){const w=run.waves.find(x=>x.id===state.validWave)||run.waves[0];const rts=reportTypes.filter(r=>r.wave===w.id);const done=w.status==='done';
+  const checks=[['Count reconciliation',done?'pass':'partial','source = staged = loaded = queryable'],['Checksum / integrity',done?'pass':'partial','100% object hash match'],['Metadata fidelity',done?'pass':'partial','field‑by‑field compare'],['Search parity',done?'pass':'pending','source queries reproduced'],['Render‑diff (AFP→PDF)',done?'pass':'pending','visual fidelity vs original'],['Security & retention',done?'pass':'pending','ACLs + expiration verified']];
+  const wsel=run.waves.map(x=>`<button class="${x.id===w.id?'on':''}" data-act="sel-wave" data-id="${x.id}">${x.name.split('·')[0].trim()}</button>`).join('');
+  return `<div class="page-h"><div><h1>Validation &amp; Evidence</h1><p>Prove every document migrated identically</p></div><div class="right"><div class="seg">${wsel}</div></div></div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">${checks.map(c=>`<div class="card tight"><div style="display:flex;align-items:center;gap:10px"><span class="pill ${c[1]==='pass'?'p-done':c[1]==='partial'?'p-run':'p-pend'}">${c[1]}</span><b style="font-size:13.5px">${c[0]}</b></div><div style="color:var(--mut);font-size:12px;margin-top:8px">${c[2]}</div></div>`).join('')}</div>
+  <div class="grid" style="grid-template-columns:1.4fr 1fr;margin-top:14px">
+   <div class="card"><h3>Render‑diff — original vs migrated</h3><div class="sub">${rts[0]?rts[0].name:''} · SSIM <b style="color:var(--teal)">0.998</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${renderDoc('Mobius (AFP, original)',false)}${renderDoc('CMOD (rendered PDF)',true)}</div><div style="margin-top:12px;font-size:12px;color:var(--teal)">✓ ${done?'Passed':'Sampling…'} — fonts, layout, overlays within threshold.</div></div>
+   <div class="card"><h3>Evidence pack</h3><div class="sub">${w.name}</div><div class="kv" style="margin:8px 0 16px"><span class="k">Report types</span><span>${rts.length}</span><span class="k">Documents</span><span class="num">${fmtN(rts.reduce((s,r)=>s+r.total,0))}</span><span class="k">Reconciled</span><span style="color:${done?'var(--teal)':'var(--amber)'}">${done?'100%':'in progress'}</span><span class="k">Checksums</span><span style="color:${done?'var(--teal)':'var(--amber)'}">${done?'clean':'verifying'}</span><span class="k">Audit ledger</span><span class="mono" style="font-size:11.5px">hash‑chained ✓</span></div><button class="btn pri" style="width:100%;justify-content:center" data-act="gen-evidence" ${done?'':'disabled'}>⤓ Generate evidence pack (PDF)</button>${done?'':'<div style="text-align:center;color:var(--mut);font-size:11.5px;margin-top:8px">available when the wave completes</div>'}</div></div>`;}
+function renderDoc(label,tgt){return `<div><div class="mono" style="font-size:10.5px;color:var(--faint);margin-bottom:6px">${label}</div><div class="render-pane ${tgt?'tgt':''}"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #0E7C6B;padding-bottom:6px"><b style="color:#16282C">NORTHBANK</b><span style="color:#888">Statement</span></div><div style="margin-top:8px;color:#444">Account 4815‑22‑901<br>Period: May 2026<br><br>Opening balance ......... 4,210.55<br>Deposits ................ 2,140.00<br>Withdrawals ............. 1,884.21<br><b>Closing balance ........ 4,466.34</b></div><div style="position:absolute;bottom:10px;left:16px;right:16px;border-top:1px solid #ddd;padding-top:5px;color:#999;font-size:9px">Page 1 of 2 · NORTHBANK FSB</div>${tgt?'<span class="diff" style="left:14px;top:78px;width:120px;height:13px"></span>':''}</div></div>`;}
+
+//============================ LINEAGE ============================
+function vLineage(){return `<div class="page-h"><div><h1>Lineage Explorer</h1><p>Trace any document source → staging → target, with checksums</p></div></div>
+  <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px"><div class="search" style="flex:1;max-width:none"><span>⌕</span><input id="linsearch" placeholder="Search by source id, target id, or report type…"></div><button class="btn" data-act="toast" data-m="Tracing matching documents">Trace</button></div></div>
+  <div class="card" style="padding:0"><table><thead><tr><th>Source ID (Mobius)</th><th>Report type</th><th>Status</th><th>Checksum S→T</th><th>Target ID (CMOD)</th></tr></thead><tbody>${sampleDocs.slice(0,18).map(d=>`<tr data-act="open-doc" data-sid="${d.sid}"><td class="mono" style="font-size:11px;color:var(--mut)">${d.sid}</td><td>${d.rt} ${fmtTag(d.fmt)}</td><td>${docStatusPill(d.status)}</td><td class="mono" style="font-size:11px">${d.chkS} → ${d.chkT==='—'?'<span style="color:var(--faint)">—</span>':(d.chkS===d.chkT?'<span style="color:var(--teal)">'+d.chkT+'</span>':d.chkT)}</td><td class="mono" style="font-size:11px;color:var(--mut)">${d.tid}</td></tr>`).join('')}</tbody></table></div>`;}
+function docStatusPill(s){const m={validated:'p-done',loaded:'p-done',transformed:'p-warn',extracted:'p-warn',failed:'p-fail',pending:'p-pend'};return `<span class="pill ${m[s]||'p-pend'}">${s}</span>`;}
+
+//============================ SECURITY & RETENTION ============================
+function vSec(){
+  return `<div class="page-h"><div><h1>Security &amp; Retention</h1><p>ACL mapping · retention classes · legal holds · PHI</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">${stat('PHI report types',reportTypes.filter(r=>r.phi).length,'masked in non‑prod','red')}${stat('ACL group maps',aclMap.length,aclMap.filter(a=>a[2]==='review').length+' need review','amber')}${stat('Legal holds',holds.length,'active','blue')}${stat('Encryption','AES‑256','in flight + at rest','teal')}</div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
+   <div class="card"><h3>ACL / group mapping</h3><div class="sub">Mobius group → CMOD role</div><table><thead><tr><th>Mobius group</th><th></th><th>CMOD role</th><th class="r">Status</th></tr></thead><tbody>${aclMap.map(a=>`<tr style="cursor:default"><td class="mono" style="font-size:11.5px">${a[0]}</td><td style="color:var(--faint)">→</td><td class="mono" style="font-size:11.5px">${a[1]}</td><td class="r">${a[2]==='approved'?'<span class="pill p-done">approved</span>':'<span class="pill p-warn">review</span>'}</td></tr>`).join('')}</tbody></table></div>
+   <div class="card"><h3>Retention classes</h3><div class="sub">carried exactly to CMOD expiration</div><table><thead><tr><th>Class</th><th>Basis</th><th class="r">CMOD expiration</th></tr></thead><tbody>${[['3yr','days','1095d'],['5yr','days','1825d'],['7yr','days','2555d'],['10yr','days','3650d'],['permanent','event','no-expire']].map(r=>`<tr style="cursor:default"><td class="mono">${r[0]}</td><td style="color:var(--mut)">${r[1]}</td><td class="num r">${r[2]}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Legal holds</h3><div class="sub">preserved across migration — never expired while held</div><table><thead><tr><th>Case ref</th><th>Matter</th><th>Scope</th><th class="r">Status</th></tr></thead><tbody>${holds.map(h=>`<tr style="cursor:default"><td class="mono" style="font-size:11.5px">${h[0]}</td><td>${h[1]}</td><td style="color:var(--mut)">${h[2]}</td><td class="r"><span class="pill p-done">${h[3]}</span></td></tr>`).join('')}</tbody></table></div>`;}
+
+//============================ CUTOVER ============================
+function vCut(){
+  const steps=[['Freeze source read‑only','done','Mobius set to read‑only; producers redirected'],['Bulk migrate history','active','51.3M of 91M loaded · waves 1‑2'],['Delta sync new docs','active','REST delta every 15 min · 2,104 today'],['Validate & evidence','partial','wave 1 signed off · wave 2 in progress'],['Repoint downstream apps','pending','online banking, agent console → CMOD access layer'],['Decommission Mobius','pending','after final reconciliation + sign‑off']];
+  return `<div class="page-h"><div><h1>Cutover &amp; Coexistence</h1><p>Phased, low‑risk transition with delta sync and rollback</p></div><div class="right"><span class="pill p-run">coexistence mode</span></div></div>
+  <div class="grid" style="grid-template-columns:2fr 1fr">
+   <div class="card"><h3>Cutover plan</h3><div class="sub">source stays read‑only until final sign‑off</div><div class="stepflow">${steps.map((s,i)=>{const c=s[1]==='done'?'var(--teal)':s[1]==='active'?'var(--blue)':s[1]==='partial'?'var(--amber)':'var(--faint)';const bg=s[1]==='done'?'var(--mint)':s[1]==='active'?'var(--bluef)':s[1]==='partial'?'var(--amberf)':'var(--paper2)';
+     return `<div class="sf"><div class="sfnum" style="background:${bg};color:${c}">${s[1]==='done'?'✓':i+1}</div><div style="flex:1"><div style="font-weight:600">${s[0]}</div><div style="font-size:12px;color:var(--mut);margin-top:2px">${s[2]}</div></div><div>${s[1]==='done'?'<span class="pill p-done">complete</span>':s[1]==='active'?'<span class="pill p-run">in progress</span>':s[1]==='partial'?'<span class="pill p-warn">partial</span>':'<span class="pill p-pend">pending</span>'}</div></div>`;}).join('')}</div></div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+     <div class="card tight"><h3 style="font-size:13px">Delta sync</h3><div class="kv" style="margin-top:8px"><span class="k">Mode</span><span>REST · 15 min</span><span class="k">Synced today</span><span class="num">2,104</span><span class="k">Lag</span><span style="color:var(--teal)">&lt; 1 min</span></div><button class="btn sm gho" style="margin-top:10px;width:100%" data-act="toast" data-m="Delta sync paused">⏸ Pause delta</button></div>
+     <div class="card tight" style="border-color:rgba(189,74,61,.3)"><h3 style="font-size:13px;color:var(--red)">Rollback</h3><div style="font-size:12px;color:var(--mut);margin-top:6px">Per‑wave rollback tested. Source remains authoritative until decommission.</div><button class="btn sm gho" style="margin-top:10px;width:100%;color:var(--red)" data-act="toast" data-m="Rollback is tested & available (demo)">↩ Roll back a wave</button></div>
+     <div class="card tight" style="background:var(--mint2);border-color:rgba(14,124,107,.2)"><h3 style="font-size:13px;color:var(--teal-d)">Handover</h3><div style="font-size:12px;color:var(--mut);margin-top:6px">Generate the customer‑facing access layer (entitlement + audit) to repoint apps off Mobius.</div><button class="btn sm" style="margin-top:10px;width:100%" data-act="toast" data-m="Access layer scaffolding generated">⚙ Generate access layer</button></div></div></div>`;}
+
+//============================ AUDIT ============================
+function vAudit(){return `<div class="page-h"><div><h1>Audit</h1><p>Append‑only, hash‑chained ledger of every action</p></div><div class="right"><span class="pill p-done">tamper‑evident</span></div></div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">${stat('Audit records',fmtN(auditLog.length+4128),'this run')}${stat('PHI accesses','logged','every view','red')}${stat('Access denials','3','blocked (IDOR)','amber')}${stat('Chain integrity','verified','sha‑256','teal')}</div>
+  <div class="card" style="padding:0;margin-top:14px"><div style="padding:15px 18px;border-bottom:1px solid var(--line)"><h3 style="margin:0">Audit ledger</h3></div><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Object / detail</th><th class="r">Hash</th></tr></thead><tbody>${auditLog.slice(0,16).map(e=>`<tr style="cursor:default"><td class="mono" style="font-size:11.5px;color:var(--mut)">${e.t}</td><td class="mono" style="font-size:11.5px">${e.actor}</td><td><span class="tag" style="color:${e.action==='FAIL'?'var(--red)':e.action==='LOAD'?'var(--teal)':'var(--mut)'}">${e.action}</span></td><td style="font-size:12.5px">${e.ref}</td><td class="mono r" style="font-size:10.5px;color:var(--faint)">${uid().slice(0,10)}</td></tr>`).join('')}</tbody></table></div>`;}
+
+//============================ USER GUIDE ============================
+function vGuide(){
+  const concept=(t,d)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b style="font-size:13px">${t}</b><div style="color:var(--mut);font-size:12.5px;margin-top:3px">${d}</div></div>`;
+  const principle=(n,t,d)=>`<div class="card tight crop" style="box-shadow:none"><div class="mono" style="font-size:10px;color:var(--teal-d);letter-spacing:.1em">PRINCIPLE ${n}</div><b style="display:block;margin:6px 0 4px;font-size:14px">${t}</b><div style="font-size:12.5px;color:var(--mut)">${d}</div></div>`;
+  const step=(n,t,d,nav)=>`<div class="sf"><div class="sfnum" style="background:var(--mint);color:var(--teal-d)">${n}</div><div style="flex:1"><div style="font-weight:600">${t}</div><div style="font-size:12px;color:var(--mut);margin-top:2px">${d}</div></div>${nav?`<button class="btn tiny gho" data-go="${nav}">open →</button>`:''}</div>`;
+  return `<div class="page-h"><div><h1>User Guide</h1><p>The philosophy, the lifecycle, and how to drive Migration Platform</p></div></div>
+  <div class="grid" style="grid-template-columns:1.5fr 1fr">
+   <div class="card"><h3>Philosophy — why Migration Platform exists</h3>
+     <p style="font-size:13px;color:var(--ink2);line-height:1.65">Most archive migrations are slow, manual, and unprovable. Connector frameworks already move bytes — that's commodity. Migration Platform wins <b>above</b> the plumbing on the parts that actually burn time and risk: <b style="color:var(--teal-d)">AI collapses the analysis</b>, a <b style="color:var(--teal-d)">deterministic engine guarantees fidelity</b>, and every wave ships with <b style="color:var(--teal-d)">proof an auditor can sign</b>. The result: 60–80% less manual effort, and a migration you can defend.</p>
+     <div style="margin-top:6px">
+       ${concept('Canonical Content Model','Every source and target speaks one neutral vocabulary — so any source maps to any target through one engine, not N×N integrations.')}
+       ${concept('Deterministic core, AI co-pilot','The engine does extraction, transform, load, and reconciliation deterministically. AI only drafts and advises — discovery, mapping, validation triage.')}
+       ${concept('Human-in-the-loop gates','Nothing that affects fidelity or compliance runs without a person approving it. AI proposes; you confirm.')}
+       ${concept('Proof, not promises','"Nothing was lost" is the product: counts, checksums, search parity, render-diff, and an evidence pack per wave.')}
+     </div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:12px">
+     ${principle('01','Fidelity first','AFP carries its resources, line data its pagedefs, image-only PDFs get OCR. Fail-closed if a resource is missing.')}
+     ${principle('02','Explainable AI','Every AI mapping shows confidence + the source evidence behind it — auditable, never a black box.')}
+     ${principle('03','Regulated by design','PHI handling, retention, legal holds, and immutable audit are first-class, not bolted on.')}
+   </div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>How it works — the migration lifecycle</h3><div class="sub">the path every migration follows; each maps to a screen on the left</div>
+   <div class="stepflow">
+     ${step(1,'Connect','Register the source (Mobius) and target (CMOD). Pick the extraction mode — offline, REST, or agentic.','conn')}
+     ${step(2,'Discover & assess','Inventory the estate — app groups, report types, formats, index fields, data quality, and a storage-sizing estimate.','disc')}
+     ${step(3,'Design the target','Author the CMOD structures — app groups, applications, folders, fields, retention, storage sets.','target')}
+     ${step(4,'Map','AI drafts source→target field mappings with confidence + evidence. You review and approve each.','studio')}
+     ${step(5,'Plan & launch','Group report types into waves, schedule (now or off-peak), enable delta sync, and launch.','runs')}
+     ${step(6,'Monitor','Watch live throughput, per-wave progress, and document-level activity as the engine runs.','mon')}
+     ${step(7,'Resolve exceptions','Failures are AI-clustered by root cause with suggested fixes — fix a class, not a file.','exc')}
+     ${step(8,'Validate & prove','Reconcile counts/checksums/metadata, run render-diff, and generate the evidence pack.','valid')}
+     ${step(9,'Govern & cut over','Verify security, retention, and holds; run coexistence with delta sync; then cut over and decommission.','cut')}
+   </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
+   <div class="card tight"><h3 style="font-size:13px">Key terms</h3><div style="font-size:12px;color:var(--mut);margin-top:6px;line-height:1.7">
+     <b style="color:var(--ink)">App group</b> — CMOD container defining fields + retention.<br>
+     <b style="color:var(--ink)">Report type</b> — a Mobius view / class of documents.<br>
+     <b style="color:var(--ink)">Wave</b> — a batch migrated together (failures stay contained).<br>
+     <b style="color:var(--ink)">Evidence pack</b> — the signable proof a wave is faithful.</div></div>
+   <div class="card tight"><h3 style="font-size:13px">Roles</h3><div style="font-size:12px;color:var(--mut);margin-top:6px;line-height:1.7">
+     <b style="color:var(--ink)">Migration engineer</b> — configures, maps, runs.<br>
+     <b style="color:var(--ink)">Compliance reviewer</b> — approves security/retention, signs evidence.<br>
+     <b style="color:var(--ink)">Customer admin</b> — manages the handover access layer.</div></div>
+   <div class="card tight" style="background:var(--mint2);border-color:rgba(14,124,107,.2)"><h3 style="font-size:13px;color:var(--teal-d)">Quick start</h3><div style="font-size:12px;color:var(--mut);margin-top:6px;line-height:1.7">1. Hit <b style="color:var(--ink)">＋ New migration</b> (top right).<br>2. Pick content → confirm target → plan waves → launch.<br>3. Approve any unmapped types in <b style="color:var(--ink)">Mapping Studio</b>.<br>4. Watch <b style="color:var(--ink)">Run Monitor</b>; prove it in <b style="color:var(--ink)">Validation</b>.</div>
+     <button class="btn sm pri" style="margin-top:10px;width:100%;justify-content:center" data-act="new-migration">＋ Start a migration</button></div>
+  </div>`;
+}
+
+//============================ DRAWERS ============================
+function openRT(id){const rt=reportTypes.find(r=>r.id===id);if(!rt)return;const p=rt.prog;
+  drawer(`<div class="dh"><div><div class="mono" style="font-size:10.5px;color:var(--faint)">${rt.ag} · report type</div><h2 style="margin:4px 0 0;font-size:18px">${rt.name}</h2></div><span class="x" data-act="close-drawer">×</span></div><div class="db">
+   <div style="display:flex;gap:8px;margin-bottom:16px">${fmtTag(rt.fmt)}${rt.imageOnly?'<span class="tag" style="color:var(--violet)">image‑only</span>':''}${rt.phi?'<span class="tag phi">PHI</span>':''}${rt.quality?`<span class="tag" style="color:var(--red)">⚠ ${rt.quality}</span>`:''}${mapStatusPill(rt)} ${statusPill(rt.status)}</div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">${mini('Documents',rt.total)}${mini('Loaded',p.loaded,'teal')}${mini('Validated',p.validated,'blue')}${mini('Failed',p.failed)}</div>
+   <div class="bar" style="height:9px;margin-bottom:6px"><i class="pl" style="width:${rt.total?p.loaded/rt.total*100:0}%"></i></div><div class="mono" style="font-size:11px;color:var(--mut);margin-bottom:20px">${rt.total?(p.loaded/rt.total*100).toFixed(1):0}% loaded · ${rt.ret} · wave ${rt.wave}</div>
+   <h3 style="font-size:13px;margin-bottom:8px">Index fields</h3><table style="margin-bottom:18px"><tbody>${rt.fields.map(f=>`<tr style="cursor:default"><td style="font-weight:600">${f.name} ${f.sensitive?'<span class="tag phi">PHI</span>':''}</td><td class="mono" style="font-size:11px;color:var(--mut)">${f.type}</td><td class="mono" style="font-size:11px;color:var(--faint)">${f.sample}</td></tr>`).join('')}</tbody></table>
+   <div style="display:flex;gap:9px"><button class="btn pri sm" data-act="goto-studio" data-id="${rt.id}">✎ Mapping Studio</button>${rt.status==='pending'?'<button class="btn sm" data-act="new-migration">＋ Add to migration</button>':''}</div></div>`);}
+function openWave(id){const w=run.waves.find(x=>x.id===id);const rts=reportTypes.filter(r=>r.wave===id);
+  drawer(`<div class="dh"><div><div class="mono" style="font-size:10.5px;color:var(--faint)">migration wave</div><h2 style="margin:4px 0 0;font-size:18px">${w.name}</h2></div><span class="x" data-act="close-drawer">×</span></div><div class="db"><div style="margin-bottom:16px">${wavePill(w.status)}</div><table><thead><tr><th>Report type</th><th class="r">Docs</th><th class="r">Loaded</th><th class="r">Status</th></tr></thead><tbody>${rts.map(r=>`<tr data-act="open-rt" data-id="${r.id}"><td style="font-weight:600">${r.name}</td><td class="num r">${fmtN(r.total)}</td><td class="num r">${fmtN(r.prog.loaded)}</td><td class="r">${statusPill(r.status)}</td></tr>`).join('')}</tbody></table></div>`);}
+function openDoc(sid){const d=sampleDocs.find(x=>x.sid===sid);if(!d)return;
+  drawer(`<div class="dh"><div><div class="mono" style="font-size:10.5px;color:var(--faint)">document lineage</div><h2 style="margin:4px 0 0;font-size:15px" class="mono">${d.sid}</h2></div><span class="x" data-act="close-drawer">×</span></div><div class="db"><div style="margin-bottom:18px">${docStatusPill(d.status)} <span class="tag" style="margin-left:6px">${d.rt}</span> ${fmtTag(d.fmt)}</div><div style="position:relative;padding-left:24px">${lineStep('Source — Mobius',d.sid,'var(--mut)',true)}${lineStep('Extracted → staging','STG:'+uid(),'var(--amber)',d.status!=='pending')}${lineStep('Transformed → PDF',d.fmt==='AFP'||d.fmt==='LINE'?'+ resources bundled':'native',['transformed','loaded','validated'].includes(d.status))}${lineStep('Loaded → CMOD',d.tid,'var(--teal)',['loaded','validated'].includes(d.status))}${lineStep('Validated',d.status==='validated'?'checksum '+d.chkS+' = '+d.chkT+' ✓':'pending','var(--blue)',d.status==='validated')}</div></div>`);}
+function lineStep(t,sub,col,done){return `<div style="position:relative;padding-bottom:18px"><span style="position:absolute;left:-24px;top:2px;width:13px;height:13px;border-radius:50%;background:${done?col:'#fff'};border:2px solid ${done?col:'var(--line2)'}"></span><span style="position:absolute;left:-18px;top:15px;bottom:-2px;width:2px;background:var(--line2)"></span><div style="font-weight:600;font-size:13px;color:${done?'var(--ink)':'var(--faint)'}">${t}</div><div class="mono" style="font-size:11px;color:var(--mut);margin-top:2px">${sub}</div></div>`;}
+function drawer(html){$('#drawer').innerHTML=html;$('#drawer').classList.add('on');$('#drawerbg').classList.add('on');}
+function closeDrawer(){$('#drawer').classList.remove('on');$('#drawerbg').classList.remove('on');}
+
+//============================ NEW MIGRATION WIZARD ============================
+let wiz={step:0,target:'CMOD · ARCHIVE',selected:new Set(),wavesBy:'appgroup',schedule:'now',delta:true};
+function openWizard(){wiz={step:0,target:'CMOD · ARCHIVE',selected:new Set(reportTypes.filter(r=>r.status==='pending').map(r=>r.id)),wavesBy:'appgroup',schedule:'now',delta:true};renderWizard();$('#modalbg').classList.add('on');}
+function closeWizard(){$('#modalbg').classList.remove('on');}
+function selCount(){return [...wiz.selected].reduce((s,id)=>{const r=reportTypes.find(x=>x.id===id);return s+(r?r.total:0);},0);}
+const WSTEPS=['Source & target','Select content','Target design','Waves & schedule','Review & launch'];
+function renderWizard(){let body='';
+  if(wiz.step===0){body=`<div class="grid" style="grid-template-columns:1fr 1fr;gap:14px"><div class="card tight" style="box-shadow:none"><div class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">SOURCE</div><div style="font-weight:600;font-size:15px;margin-top:6px">Mobius ViewDirect‑PROD</div><div style="color:var(--mut);font-size:12px;margin-top:4px">offline extraction · ${reportTypes.length} types · ${fmtN(TOTAL)} docs</div><span class="pill p-done" style="margin-top:10px">connected</span></div><div class="card tight" style="box-shadow:none"><div class="mono" style="font-size:10px;color:var(--faint);letter-spacing:.1em">TARGET</div><select class="fi" style="margin-top:8px"><option>CMOD · ARCHIVE</option><option>CMOD · ARCHMOB</option><option>FileNet P8 (preview)</option><option>S3 / Lakehouse (preview)</option></select><div style="color:var(--mut);font-size:12px;margin-top:8px">arsxml structures + arsload generic‑index · V10.5</div><span class="pill p-done" style="margin-top:10px">reachable</span></div></div>`;}
+  else if(wiz.step===1){body=`<div style="color:var(--mut);font-size:12.5px;margin-bottom:12px">${wiz.selected.size} report types · <b class="num" style="color:var(--ink)">${fmtN(selCount())}</b> documents selected.</div>${appGroups.map(ag=>{const all=ag.reports.every(r=>wiz.selected.has(r.id)||r.status!=='pending');return `<div class="card tight" style="margin-bottom:10px;box-shadow:none"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" class="ck" data-act="wiz-ag" data-ag="${ag.id}" ${all?'checked':''}><b>${ag.name}</b><span class="mono" style="color:var(--faint);font-size:11px">${ag.id}</span><span style="margin-left:auto;color:var(--mut);font-size:12px" class="num">${fmtN(ag.reports.reduce((s,r)=>s+r.total,0))} docs</span></label><div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;padding-left:26px">${ag.reports.map(r=>`<label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px"><input type="checkbox" class="ck" data-act="wiz-rt" data-id="${r.id}" ${wiz.selected.has(r.id)?'checked':''} ${r.status!=='pending'?'disabled':''}><span style="${r.status!=='pending'?'color:var(--faint)':''}">${r.name}</span>${fmtTag(r.fmt)}${r.status!=='pending'?'<span class="pill p-done" style="font-size:9px">migrating</span>':mapStatusPill(r)}<span style="margin-left:auto;color:var(--faint)" class="num">${fmtN(r.total)}</span></label>`).join('')}</div></div>`;}).join('')}`;}
+  else if(wiz.step===2){const sel=[...wiz.selected].map(id=>reportTypes.find(r=>r.id===id));const ags=[...new Set(sel.map(r=>r.ag))];
+    body=`<div style="color:var(--mut);font-size:12.5px;margin-bottom:12px">Confirm or author the CMOD target structures these will load into — add or remove fields right here, or open the full Target Designer.</div>${ags.map(agid=>{const ts=targetSchema.find(t=>t.ag===agid);const rts=sel.filter(r=>r.ag===agid);
+      return `<div class="card tight" style="margin-bottom:10px;box-shadow:none"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:15px">▣</span><b>${agid}_AG</b><span class="tag">${ts?ts.fields.length+' fields':'NEW'}</span><span style="margin-left:auto;color:var(--mut);font-size:12px">${rts.length} report type(s) · ${fmtN(rts.reduce((s,r)=>s+r.total,0))} docs</span></div>
+        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;padding-left:24px">${ts?ts.fields.map((f,i)=>`<span class="tag ${f[2]?'afp':''}" style="display:inline-flex;align-items:center;gap:6px">${f[0]}<span data-act="wiz-del-fld" data-ag="${agid}" data-i="${i}" style="cursor:pointer;color:var(--red);font-weight:700;line-height:1">×</span></span>`).join(''):'<span style="color:var(--amber);font-size:12px">⚠ auto‑created from source fields</span>'}
+          <button class="btn tiny gho" data-act="wiz-add-fld" data-ag="${agid}">＋ field</button>
+          <button class="btn tiny gho" data-act="wiz-edit-target" data-ag="${agid}">▣ full editor</button></div></div>`;}).join('')}
+      <div class="card tight" style="box-shadow:none;border-style:dashed;text-align:center"><button class="btn sm gho" data-act="wiz-new-ag">＋ Create a new app group in Target Designer</button></div>`;}
+  else if(wiz.step===3){const sel=[...wiz.selected].map(id=>reportTypes.find(r=>r.id===id));const byAg={};sel.forEach(r=>{(byAg[r.ag]=byAg[r.ag]||[]).push(r);});
+    body=`<div style="font-size:13px;font-weight:600;margin-bottom:8px">Wave grouping</div><div class="seg" style="margin-bottom:14px"><button class="${wiz.wavesBy==='appgroup'?'on':''}" data-act="wiz-waveby" data-v="appgroup">By app group</button><button class="${wiz.wavesBy==='one'?'on':''}" data-act="wiz-waveby" data-v="one">Single wave</button></div>
+      ${(wiz.wavesBy==='one'?[['All selected',sel]]:Object.entries(byAg).map(([ag,rs])=>[appGroups.find(a=>a.id===ag).name,rs])).map((w,i)=>`<div class="card tight" style="margin-bottom:8px;display:flex;align-items:center;gap:12px;box-shadow:none"><span class="mono" style="color:var(--teal-d)">Wave ${i+1}</span><b>${w[0]}</b><span style="margin-left:auto;color:var(--mut);font-size:12px">${w[1].length} types · <span class="num">${fmtN(w[1].reduce((s,r)=>s+r.total,0))}</span> docs</span></div>`).join('')}
+      <div style="font-size:13px;font-weight:600;margin:16px 0 8px">Schedule</div><div class="seg" style="margin-bottom:12px"><button class="${wiz.schedule==='now'?'on':''}" data-act="wiz-sched" data-v="now">Start now</button><button class="${wiz.schedule==='offpeak'?'on':''}" data-act="wiz-sched" data-v="offpeak">Off‑peak window (22:00–06:00)</button></div>
+      <label style="display:flex;align-items:center;gap:9px;font-size:12.5px;cursor:pointer"><input type="checkbox" class="ck" data-act="wiz-delta" ${wiz.delta?'checked':''}> Enable delta sync during coexistence (keep new docs in sync until cutover)</label>`;}
+  else{const sel=[...wiz.selected].map(id=>reportTypes.find(r=>r.id===id));const unmapped=sel.filter(r=>r.mappingStatus!=='approved');
+    body=`<div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">${mini('Report types',sel.length)}${mini('Documents',selCount(),'teal')}${mini('Waves',wiz.wavesBy==='one'?1:new Set(sel.map(r=>r.ag)).size)}${mini('Need mapping',unmapped.length)}</div>
+      ${unmapped.length?`<div class="card tight" style="box-shadow:none;border-color:rgba(176,117,15,.3);background:var(--amberf)"><b style="color:var(--amber)">⚠ ${unmapped.length} report type(s) not yet approved.</b><div style="color:var(--mut);font-size:12px;margin-top:5px">Migration Platform runs AI auto‑mapping and pauses for your approval before loading.</div></div>`:`<div class="card tight" style="box-shadow:none;border-color:rgba(14,124,107,.3);background:var(--mint2)"><b style="color:var(--teal-d)">✓ All selected report types are mapped and approved.</b></div>`}
+      <div style="margin-top:14px;color:var(--mut);font-size:12.5px">On launch: <b style="color:var(--ink)">discover → map (AI + approve) → extract → transform → load → validate → evidence</b>, ${wiz.schedule==='now'?'starting now':'in the off‑peak window'}${wiz.delta?', with delta sync':''}. Checkpoint/restart + evidence pack per wave.</div>`;}
+  $('#modalbg').innerHTML=`<div class="modal"><div class="mh"><div style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--teal),var(--teal-d));display:grid;place-items:center;color:#fff;font-weight:700">＋</div><div><b style="font-size:15px">New migration</b><div style="color:var(--mut);font-size:12px">${WSTEPS[wiz.step]}</div></div><div class="steps">${WSTEPS.map((s,i)=>`<span class="s ${i<=wiz.step?'on':''}"></span>`).join('')}</div></div>
+    <div class="mb"><div class="steplabels">${WSTEPS.map((s,i)=>`<div class="${i===wiz.step?'on':''}">${i+1}. ${s}</div>`).join('')}</div>${body}</div>
+    <div class="mf"><button class="btn gho sm" data-act="wiz-cancel">Cancel</button><div style="flex:1"></div>${wiz.step>0?'<button class="btn sm" data-act="wiz-back">← Back</button>':''}${wiz.step<4?`<button class="btn pri sm" data-act="wiz-next" ${wiz.step===1&&wiz.selected.size===0?'disabled':''}>Continue →</button>`:'<button class="btn pri sm" data-act="wiz-launch">🚀 Launch migration</button>'}</div></div>`;}
+
+//============================ EVENTS ============================
+document.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]');if(go){state.view=go.dataset.go;render();return;}
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
+  if(a==='close-drawer')return closeDrawer();
+  if(a==='toast')return toast(t.dataset.m);
+  if(a==='open-rt')return openRT(t.dataset.id);
+  if(a==='open-wave')return openWave(t.dataset.id);
+  if(a==='open-doc')return openDoc(t.dataset.sid);
+  if(a==='goto-studio'){closeDrawer();state.view='studio';state.studioRT=t.dataset.id;render();return;}
+  if(a==='goto-target'){state.view='target';state.tgtSel=(targetSchema.find(x=>x.ag===t.dataset.ag)||targetSchema[0]).id;render();return;}
+  if(a==='new-migration'){closeDrawer();openWizard();return;}
+  // target designer
+  if(a==='sel-ag'){state.tgtSel=t.dataset.id;render();return;}
+  if(a==='new-ag')return newAppGroup();
+  if(a==='del-ag')return delAppGroup(t.dataset.id);
+  if(a==='add-fld')return addField();
+  if(a==='del-fld')return delField(+t.dataset.i);
+  if(a==='tgl-idx')return tglIdx(+t.dataset.i);
+  if(a==='save-ag'){toast('✓ Target structure saved');addAudit('m.uppili','SYSTEM','Saved target '+ (targetSchema.find(x=>x.id===state.tgtSel)||{}).ag);return;}
+  if(a==='gen-arsxml')return toast('⌗ arsxml previewed below');
+  // studio
+  if(a==='ai-propose')return aiPropose();
+  if(a==='approve-map')return approveMap();
+  if(a==='toggle-approve')return toggleApprove(+t.dataset.i);
+  if(a==='evidence')return showEvidence(t,+t.dataset.i);
+  if(a==='gen-evidence')return toast('✓ Evidence pack generated — '+run.waves.find(w=>w.id===state.validWave).name);
+  if(a==='sel-wave'){state.validWave=t.dataset.id;render();return;}
+  if(a==='pause')return toast('⏸ Run paused (demo)');
+  // wizard
+  if(a==='wiz-cancel')return closeWizard();
+  if(a==='wiz-back'){wiz.step--;renderWizard();return;}
+  if(a==='wiz-next'){wiz.step++;renderWizard();return;}
+  if(a==='wiz-waveby'){wiz.wavesBy=t.dataset.v;renderWizard();return;}
+  if(a==='wiz-sched'){wiz.schedule=t.dataset.v;renderWizard();return;}
+  if(a==='wiz-edit-target'){closeWizard();state.view='target';state.tgtSel=(targetSchema.find(x=>x.ag===t.dataset.ag)||targetSchema[0]).id;render();toast('Editing target — reopen New migration when done');return;}
+  if(a==='wiz-add-fld'){const ts=targetSchema.find(x=>x.ag===t.dataset.ag);if(ts){ts.fields.splice(ts.fields.length-1,0,['NEW_FIELD','String',1]);renderWizard();toast('Field added — rename in full editor');}return;}
+  if(a==='wiz-del-fld'){const ts=targetSchema.find(x=>x.ag===t.dataset.ag);if(ts&&ts.fields.length>1){ts.fields.splice(+t.dataset.i,1);renderWizard();}return;}
+  if(a==='wiz-new-ag'){closeWizard();state.view='target';newAppGroup();toast('Create your app group, then start the migration');return;}
+  if(a==='wiz-launch')return launchMigration();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='rtsel'){state.studioRT=e.target.value;render();return;}
+  const m=e.target.closest('[data-map]');if(m){const rt=reportTypes.find(r=>r.id===state.studioRT);const i=+m.dataset.map;rt.mapping[i][m.dataset.k]=e.target.value;if(m.dataset.k==='tgt'&&e.target.value){rt.mapping[i].confidence=rt.mapping[i].confidence||.86;rt.mapping[i].evidence=rt.mapping[i].evidence||('manual mapping to '+e.target.value);}render();return;}
+  const fld=e.target.closest('[data-fld]');if(fld){const ts=targetSchema.find(t=>t.id===state.tgtSel);ts.fields[+fld.dataset.fld][+fld.dataset.k]=e.target.value;return;}
+  const ed=e.target.closest('[data-edit]');if(ed){const ts=targetSchema.find(t=>t.id===state.tgtSel);ts[ed.dataset.edit]=e.target.value;if(ed.dataset.edit==='ag')render();return;}
+  if(e.target.dataset.act==='wiz-ag'){const ag=appGroups.find(a=>a.id===e.target.dataset.ag);ag.reports.forEach(r=>{if(r.status==='pending'){e.target.checked?wiz.selected.add(r.id):wiz.selected.delete(r.id);}});renderWizard();return;}
+  if(e.target.dataset.act==='wiz-rt'){e.target.checked?wiz.selected.add(e.target.dataset.id):wiz.selected.delete(e.target.dataset.id);renderWizard();return;}
+  if(e.target.dataset.act==='wiz-delta'){wiz.delta=e.target.checked;return;}
+});
+
+// Target Designer ops
+function newAppGroup(){const id='AG-'+uid().slice(0,6);targetSchema.push({id,ag:'NEW_GROUP',app:'APP01',folder:'New Documents',ret:'2555d',storage:'TSM-POOL-01',isNew:true,fields:[['DOC_ID','String',1],['DOC_DT','Date',1],['OTHER','String',0]]});state.tgtSel=id;state.view='target';addAudit('m.uppili','SYSTEM','Created app group');render();toast('✓ New app group — rename it inline and add fields');setTimeout(()=>{const inp=document.querySelector('[data-edit="ag"]');if(inp){inp.focus();inp.select();}},60);}
+function delAppGroup(id){if(targetSchema.length<=1){toast('Keep at least one app group');return;}if(!confirm('Delete this app group?'))return;targetSchema=targetSchema.filter(t=>t.id!==id);state.tgtSel=targetSchema[0].id;render();toast('App group deleted');}
+function addField(){const ts=targetSchema.find(t=>t.id===state.tgtSel);ts.fields.splice(ts.fields.length-1,0,['NEW_FIELD','String',1]);render();}
+function delField(i){const ts=targetSchema.find(t=>t.id===state.tgtSel);ts.fields.splice(i,1);render();}
+function tglIdx(i){const ts=targetSchema.find(t=>t.id===state.tgtSel);ts.fields[i][2]=ts.fields[i][2]?0:1;render();}
+
+// Studio ops
+function toggleApprove(i){const rt=reportTypes.find(r=>r.id===state.studioRT);const m=rt.mapping[i];if(!m.tgt){toast('Map a target field first');return;}m.approved=!m.approved;render();}
+function aiPropose(){const rt=reportTypes.find(r=>r.id===state.studioRT);const tf=tgtFields(rt.ag);rt.mapping.forEach((m,i)=>{if(!m.tgt){const g=tf[Math.min(i,tf.length-2)];m.tgt=g;m.confidence=+(0.8+Math.random()*0.18).toFixed(2);m.transform=m.srcType==='date'?'MMDDYYYY→ISO8601':'';m.evidence=`${Math.floor(m.confidence*100)}/100 sampled values match ${g}`;}});rt.mappingStatus=rt.mappingStatus==='approved'?'approved':'proposed';toast('✦ AI proposed mappings — review and approve');render();}
+function approveMap(){const rt=reportTypes.find(r=>r.id===state.studioRT);if(!rt.mapping.every(m=>m.tgt&&m.approved)){toast('Approve every row first');return;}rt.mappingStatus='approved';addAudit('m.uppili','APPROVE','Mapping approved · '+rt.name);toast('✓ Mapping approved — '+rt.name);render();}
+function showEvidence(el,i){const rt=reportTypes.find(r=>r.id===state.studioRT);const m=rt.mapping[i];document.querySelectorAll('.pop').forEach(p=>p.remove());const pop=document.createElement('div');pop.className='pop';pop.innerHTML=`<div class="mono" style="font-size:10px;color:var(--teal-d);letter-spacing:.1em;margin-bottom:6px">AI EVIDENCE · ${(m.confidence*100).toFixed(0)}% CONFIDENCE</div><div style="color:var(--ink);font-size:12.5px;margin-bottom:6px">${m.src} → ${m.tgt}</div><div>${m.evidence}</div>${m.transform?`<div style="margin-top:6px;color:var(--mut)">transform: <span class="mono" style="color:var(--teal-d)">${m.transform}</span></div>`:''}`;document.body.appendChild(pop);const r=el.getBoundingClientRect();pop.style.top=(r.bottom+6)+'px';pop.style.left=Math.min(r.left,window.innerWidth-300)+'px';setTimeout(()=>document.addEventListener('click',function h(){pop.remove();document.removeEventListener('click',h);}),50);}
+
+function launchMigration(){const sel=[...wiz.selected].map(id=>reportTypes.find(r=>r.id===id));
+  sel.forEach(r=>{if(r.status==='pending'){r.status='in-progress';if(r.mappingStatus!=='approved'){seedMapping(r);r.mappingStatus='approved';}set(r,Math.floor(r.total*.04),Math.floor(r.total*.02),Math.floor(r.total*.01),Math.floor(r.total*.009),0);const w=run.waves.find(w=>w.ags.includes(r.ag));if(w&&w.status==='pending')w.status='active';}});
+  addAudit('m.uppili','SYSTEM','Launched migration · '+sel.length+' report types');closeWizard();state.view='mon';render();toast('🚀 Migration launched — '+sel.length+' report types extracting');}
+
+let toastTimer;function toast(msg){const el=$('#toast');el.innerHTML='<span style="color:var(--teal)">●</span> '+msg;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2800);}
+
+//============================ LIVE ENGINE ============================
+const RTYPES=['LOAD','LOAD','LOAD','VIEW','TRANSFORM','VALIDATE','LOAD','FAIL'];
+setInterval(()=>{let moved=false;
+  reportTypes.forEach(r=>{if(r.status==='in-progress'){const p=r.prog;const inc=Math.floor(r.total*(.004+Math.random()*.01));
+    if(p.loaded<r.total){p.extracted=Math.min(r.total,p.extracted+inc*1.1);p.transformed=Math.min(r.total,p.transformed+inc*1.05);p.loaded=Math.min(r.total,p.loaded+inc);p.validated=Math.min(p.loaded,p.validated+Math.floor(inc*.97));if(Math.random()<.25)p.failed+=Math.floor(inc*.0008);moved=true;}
+    else{r.status='done';const w=run.waves.find(w=>w.id===r.wave);if(w&&reportTypes.filter(x=>x.wave===w.id).every(x=>x.status==='done')){w.status='done';addAudit('system','SYSTEM',w.name+' validated');}}}});
+  if(Math.random()<.85){const r=pick(reportTypes.filter(r=>r.status!=='pending'));if(r)addAudit('worker‑'+(1+Math.floor(Math.random()*8)),pick(RTYPES),'CMOD:'+r.ag+'_AG:'+uid());}
+  const a=agg();history.push(a.loaded);if(history.length>40)history.shift();
+  if(moved&&state.view==='mon')render();
+  else if(state.view==='mon'){const f=$('#feed');if(f)f.innerHTML=feedRows();const t=$('#tps');if(t)t.textContent=(2200+Math.random()*900|0);}
+},1600);
+
+render();
+toast('Welcome to Migration Platform — Wave 2 is migrating live');
+</script>
+</body>
+</html>
